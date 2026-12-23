@@ -713,7 +713,7 @@ const npcY=n=>{let y=(n.y===undefined?beacon[1]:n.y)+3;const x=Math.floor(n.x),z
 const near2=(list,ok)=>{let b=null,bd=1e9;for(const p of list){if(!ok(p))continue;const d=Math.hypot(p[0]+.5-P.x,p[2]+.5-P.z);if(d<bd){bd=d;b=p;}}return b;};
 const stepsAr=n=>n+(n>10?' خطوة':' خطوات');
 const compass=()=>[chest[0]>MX?L2('east','شرقًا'):L2('west','غربًا'),chest[2]<MX?L2('north','شمالًا'):L2('south','جنوبًا'),Math.abs(chest[0]-MX),Math.abs(chest[2]-MX)];
-const EPISODES=[{id:'island-story',subject:null,icon:'🌟',name:['The fallen star','النجمة الساقطة'],quests:[
+const EPISODES=[{id:'island-story',subject:null,hidden:true,/* test level: remove this word to show it in the menu again */icon:'🌟',name:['The fallen star','النجمة الساقطة'],quests:[
   {id:'flowers',icon:'🌻',who:0,skill:'counting',need:[3,5,8],count:()=>tally.flower||0,target:()=>flowerAt,reward:{[LAMP]:2},
     name:()=>L2('Pick sunflowers','اجمع زهور دوّار الشمس'),
     text:n=>L2(`Hello! A star fell from the sky and broke into five pieces. All our hoppers got scared and ran away! They love sunflowers. Can you pick ${n} for me?`,`أهلًا! سقطت نجمة من السماء وانكسرت إلى خمس قطع. خافت الأرانب القافزة وهربت! هي تحب دوّار الشمس. هيا نجمع منه ${n}!`)},
@@ -863,10 +863,10 @@ function menu(){
   $('ttl').textContent=L2('SHARDFALL ISLE','جزيرة النجمة');$('ttl').style.letterSpacing=lang==='ar'?'0':'';
   $('intro').textContent=L2('A star has fallen on the island. Make friends, build, dive and dig to bring its light back.','سقطت نجمة على الجزيرة. كوّن أصدقاء وابنِ واغطس واحفر لتعيد نورها.');
   $('how').textContent=getPad()?L2('🎮 Left stick: move. Right stick: look. A jump, RT dig, LT build, X talk, LB/RB choose block, Y fly, Back/Select bag, Start menu.','🎮 العصا اليسرى للمشي واليمنى للنظر. A للقفز، RT للحفر، LT للبناء، X للكلام، LB/RB لاختيار المكعب، Y للطيران، Back للحقيبة، Start للقائمة.'):touch?L2('Left circle: move. Drag the screen: look. Hold ⛏️ to dig. 🧱 builds and uses. 🎒 crafts.','الدائرة اليسرى للمشي. اسحب الشاشة للنظر. اضغط مطولًا على ⛏️ للحفر. و🧱 للبناء والاستخدام و🎒 للصناعة.'):L2('WASD move, mouse look, Space jump, Shift run, E talk or open the bag. Hold left click to dig, right click to build.','التحرك WASD، النظر بالفأرة، القفز Space، الجري Shift، الكلام وفتح الحقيبة E. الزر الأيسر للحفر والأيمن للبناء.');
-  $('cards').innerHTML='';meta.prof.forEach((p,i)=>{const w=i===slot?save():read(wkey(i)),c=document.createElement('button');c.className='card'+(i===slot?' on':'');const f=document.createElement('i');f.textContent=AVATARS[p.a];c.append(f,'🏅 '+(EPISODES.reduce((n,_,e)=>{const v=i===slot&&e===ep?w:read(wkey(i,e));return n+(v&&v.stickers?Object.keys(v.stickers).length:0);},0)));
-    c.onclick=()=>{if(i===slot)p.a=(p.a+1)%AVATARS.length;else{store();slot=i;band=p.band;ep=p.ep||0;load(read(wkey(i,ep)));sunUp();}storeMeta();menu();};$('cards').append(c);});
-  $('ages').innerHTML='';AGES.forEach((g,i)=>{const c=document.createElement('button');c.className='pill'+(i===band?' on':'');c.textContent=g;c.onclick=()=>{if(!q&&!qs)peaceful=i===0;band=meta.prof[slot].band=i;lastN=0;findGhosts();storeMeta();store();menu();};$('ages').append(c);});
-  $('eps').innerHTML='';EPISODES.forEach((e,i)=>{const w=i===ep?save():read(wkey(slot,i)),n=w&&w.stickers?e.quests.filter(k=>w.stickers[k.id]).length:0,c=document.createElement('button');c.className='card ep'+(i===ep?' on':'');const f=document.createElement('i');f.textContent=e.icon;c.append(f,L2(...e.name),document.createElement('br'),n>=e.quests.length?'✅':'\u2066'+n+'/'+e.quests.length+'\u2069');
+  $('cards').innerHTML='';meta.prof.forEach((p,i)=>{const w=i===slot?save():read(wkey(i)),c=document.createElement('button');c.className='card'+(i===slot?' on':'');const f=document.createElement('i');f.textContent=AVATARS[p.a];c.append(f,'🏅 '+(EPISODES.reduce((n,o,e)=>{if(o.hidden)return n;const v=i===slot&&e===ep?w:read(wkey(i,e));return n+(v&&v.stickers?Object.keys(v.stickers).length:0);},0)));
+    c.onclick=()=>{if(i===slot)p.a=(p.a+1)%AVATARS.length;else{store();slot=i;band=p.band;ep=openEp(p.ep);load(read(wkey(i,ep)));sunUp();}storeMeta();menu();};$('cards').append(c);});
+  $('ages').innerHTML='';AGES.forEach((g,i)=>{const c=document.createElement('button');c.className='pill'+(i===band?' on':'');c.textContent=g;c.onclick=()=>{if(!q&&!qs)peaceful=i===0||!!ep;band=meta.prof[slot].band=i;lastN=0;findGhosts();storeMeta();store();menu();};$('ages').append(c);});
+  $('eps').innerHTML='';EPISODES.forEach((e,i)=>{if(e.hidden)return;const w=i===ep?save():read(wkey(slot,i)),n=w&&w.stickers?e.quests.filter(k=>w.stickers[k.id]).length:0,c=document.createElement('button');c.className='card ep'+(i===ep?' on':'');const f=document.createElement('i');f.textContent=e.icon;c.append(f,L2(...e.name),document.createElement('br'),n>=e.quests.length?'✅':'\u2066'+n+'/'+e.quests.length+'\u2069');
     c.onclick=()=>{if(i===ep)return;store();ep=meta.prof[slot].ep=i;load(read(wkey(slot,i)));sunUp();storeMeta();store();menu();};$('eps').append(c);});
   if(ep)$('intro').textContent=L2(...EPISODES[ep].intro);
   $('go').textContent=L2('▶ Play','▶ العب');$('calm').textContent=peaceful?L2('🌙 Night monsters: off','🌙 وحوش الليل: لا'):L2('🌙 Night monsters: on','🌙 وحوش الليل: نعم');
@@ -1526,9 +1526,11 @@ function frame(now){
 }
 setInterval(()=>{if(playing)store();},5000);
 addEventListener('pagehide',()=>{if(playing)store();});
+/* a hidden episode never opens by itself */
+const openEp=e=>EPISODES[e]&&!EPISODES[e].hidden?e:EPISODES.findIndex(v=>!v.hidden);
 function start(s){
   const m=(s&&s.meta)||read('shardfall3');if(m&&m.prof){meta=m;lang=m.lang||'ar';slot=m.slot||0;}
-  band=meta.prof[slot].band;ep=meta.prof[slot].ep||0;if(!EPISODES[ep])ep=0;
+  band=meta.prof[slot].band;ep=openEp(meta.prof[slot].ep);
   if(!s||!s.p||s.v!==3)s=read(wkey(slot,ep));
   if(!s&&!m){const old=read('shardfall2');if(old&&old.v===2)s=old;}
   load(s&&s.p?s:null);sunUp();menu();requestAnimationFrame(frame);}
