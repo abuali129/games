@@ -693,7 +693,7 @@ function drawBag(){
 /* using what you hold or look at */
 function lookBlock(){const r=ray(),u=r=>r&&(r.b===TABLE||r.b===FURN||r.b===COT)?r:null;return u(r)||u(ray(true,true));}/* using is more forgiving than digging */
 function useBlock(b){if(b===TABLE)openBag('craft');else if(b===FURN)openBag('furnace');else if(b===COT)sleep();}
-function sleep(){if(daylight>.35){say(L2('You can sleep when it gets dark.','يمكنك النوم عندما يحل الظلام.'),2.5);return;}if(ep&&(S.nt||S.bossOn||foes.some(f=>f.ag>0&&hyp(f.x-P.x,f.z-P.z)<14))){say(L2('You cannot sleep now, there are monsters nearby!','لا يمكنك النوم الآن، هناك وحوش قريبة!'),3);return;}gloom=[];clearFoes();time=.03;P.hp=10;say(L2('Good morning!','صباح الخير!'),3);jingle([67,71,74,79]);sticker('sleep','🛏️',EXTRA[6][2]());}
+function sleep(){if(daylight>.35){say(L2('You can sleep when it gets dark.','يمكنك النوم عندما يحل الظلام.'),2.5);return;}if(ep&&(S.bossOn||foes.some(f=>f.ag>0&&hyp(f.x-P.x,f.z-P.z)<14))){say(L2('You cannot sleep now, there are monsters nearby!','لا يمكنك النوم الآن، هناك وحوش قريبة!'),3);return;}gloom=[];clearFoes();time=.03;P.hp=10;say(L2('Good morning!','صباح الخير!'),3);jingle([67,71,74,79]);sticker('sleep','🛏️',EXTRA[6][2]());}
 function eat(id){inv[id]--;energy=id===COOKED?45:id===APPLE?20:12;P.hp=Math.min(10,P.hp+(id===COOKED?6:id===APPLE?3:2));smp('eat',.9);burst(P.x-Math.sin(P.yaw)*.6,eyeY()-.3,P.z-Math.cos(P.yaw)*.6,dropLayer(id),8,2,.06);say(L2('Yum! You can run faster for a while.','لذيذ! ستركض أسرع لبعض الوقت.'),2.5);drawBar();hud();}
 function fishing(){
   if(cast){if(cast.bite>0){cast.bite=0;const lucky=Math.random()<.12;drops.push({x:cast.x,y:SEA+1,z:cast.z,vy:8,item:lucky?CRYSTAL:FISH,n:1,t:0,to:true});smp(any('splash',2),.6);tally.fish=(tally.fish||0)+1;sticker('fisher','🎣',EXTRA[4][2]());say(lucky?L2('Wow, a crystal!','رائع، بلورة!'):L2('You caught a fish!','اصطدت سمكة!'),2);}cast=null;return;}
@@ -1761,13 +1761,14 @@ const CAVES=[[31,5],[22,5]];/* rooms on the way to the core, each with a monster
 function raids(dt){
   const k=cur(),id=k.id;
   if(id==='butterfly'){let busy=false;S.cat.forEach((c,i)=>{if(c.st!==2)return;const[x,z]=LEAFP[i],y=gy()+2,up=covered(x,y,z),n=by([1,2,3]),near=hyp(P.x-x,P.z-z)<18;if(near&&up)busy=true;
-    /* a pupa sleeps through one night: it gets dark, and the dark brings zombies */
-    if(up&&near){if(!c.w){c.w=1;say(L2('The pupa sleeps for one night. The sun is setting... zombies smell it, and they smash wood! Use stone, and light lamps.','العذراء تنام ليلة واحدة. الشمس تغيب... والزومبي يشمّ رائحتها ويحطم الخشب! استخدم الحجر وأشعل الفوانيس.'),9);}
+    /* the dark brings zombies to a pupa; by day it sleeps in peace */
+    if(up&&near){if(!c.w){c.w=1;if(!S.nt&&!nightNow())say(L2('The sun is setting... zombies smell the pupa, and they smash wood! Use stone, and light lamps.','الشمس تغيب... والزومبي يشمّ رائحة العذراء ويحطم الخشب! استخدم الحجر وأشعل الفوانيس.'),9);else if(nightNow())say(L2('Zombies smell the pupa, and they smash wood! Use stone, and light lamps.','الزومبي يشمّ رائحة العذراء ويحطم الخشب! استخدم الحجر وأشعل الفوانيس.'),7);}
       else if(c.w===1&&nightNow()){c.w=2;wave(['zombie'],n,x,z);}
       else if(c.w===2&&c.t>pupaT()*.55){c.w=3;wave(band?['zombie','spider','zombie','hisser']:['zombie'],n+(band?1:0),x,z);say(L2('🌙 More are coming out of the dark!','🌙 المزيد قادم من الظلام!'),4);}}
     if(!up&&foes.some(f=>FOE[f.k].breaks&&hyp(f.x-x-.5,f.z-z-.5)<3)){if((c.bad=(c.bad||0)+dt)>by([9,6,5])){c.bad=0;if(c.t>0){c.t=0;c.w=1;oops();say(L2('A zombie reached the pupa and it had to start again! Put a roof over it, quick!','وصل زومبي إلى العذراء فبدأت من جديد! ضع سقفًا فوقها بسرعة!'),6);}}}else c.bad=0;});
-    if(busy){S.nt=1;if(time<.57)time=Math.min(.57,time+dt*.07);else if(time>.8&&time<.99)time=.8;}}
-  if(S.nt&&!(id==='butterfly'&&S.cat.some((c,i)=>c.st===2&&c.w&&hyp(P.x-LEAFP[i][0],P.z-LEAFP[i][1])<18))){if(time>.4)time+=dt*.05;if(time>=1||time<.4){time%=1;S.nt=0;}}
+    if(busy&&!S.nt)S.nt=1;}
+  /* the first pupa brings one early sunset (S.nt 1, then 2 for good). After that the clock is never touched, so days stay long */
+  if(S.nt===1){if(time<.57)time=Math.min(.57,time+dt*.07);if(time>=.57)S.nt=2;}
   if(id==='core'&&P.y<36){S.cv=S.cv||{};CAVES.forEach(([y,r],i)=>{if(!S.cv[i]&&Math.abs(P.y-y)<2.6&&hyp(P.x-56.5,P.z-32.5)<r){S.cv[i]=1;foe('cage',56.5+(i?-3:3),y-1.98,30.5,{raid:1,mk:i?'magma':'zombie',ct:1.5});teach('cage');}});}
   if(id==='lava'&&S.lv&&!S.lv.imp){S.lv.imp=1;for(let i=0;i<by([1,2,3]);i++){const z=VOL[0][1]+7;foe('magma',VOL[0][0]-2.5+i*2.5,coneY(VOL[0][0],z,VOL[0])+2,z+.5,{raid:1,vy:9,ag:9});}teach('magma');}
   if(id==='farm'&&S.st>0&&S.wv<2&&S.rw!==S.wv){S.rw=S.wv;wave(['zombie'],by([1,2,3]),S.wv?FARM[0]:FARM[0]-6,S.wv?FARM[1]+6:FARM[1],{r:9});say(L2('The storm is as dark as night, and zombies come out! They smash wood and dirt, but not stone. The sun will burn them.','العاصفة مظلمة كالليل فخرج الزومبي! يحطم الخشب والتراب لا الحجر، والشمس ستحرقه.'),7);}
@@ -1893,11 +1894,14 @@ function mobBook(){const b=$('mobs');b.innerHTML='';b.dir=lang==='ar'?'rtl':'ltr
 
 let last=performance.now(),acc=0,slow=0,frames=0;
 const sunUp=()=>{const y=Math.sin(time*6.283);daylight=clamp(y*2.6+.42,0,1)*(ep?1-gloomy*.55:1);};
+/* day is about three quarters of the cycle on every island: seconds of day, then of night, for each age group */
+const DAYLEN=[[380,95],[330,110],[330,110]];
+const clockTick=dt=>{time=(time+dt/(2*DAYLEN[band][Math.sin(time*6.283)>0?0:1]))%1;sunUp();};
 function frame(now){
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;padTick(dt);
   if(playing&&bag){music();bagTick(dt);}
   else if(playing){
-    const was=daylight;step(dt);time=(time+dt/(Math.sin(time*6.283)>0?[760,560,480][band]:ep&&band&&!peaceful?260:190))%1;sunUp();
+    const was=daylight;step(dt);clockTick(dt);
     if(was>=.25&&daylight<.25){say(peaceful?L2('Night falls. Fireflies are out.','حلّ الليل وظهرت اليراعات المضيئة.'):ep?L2('Night falls. Zombies and other monsters come out of the dark. Lamps keep them away, and the sun burns them!','حلّ الليل، والوحوش تخرج من الظلام. الفوانيس تبعدها والشمس تحرقها!'):L2('Night falls. The Gloom is coming. Light your lamps!','حلّ الليل والعتمة قادمة. أشعل الفوانيس!'),5);tone(110,2.5,{type:'sawtooth',v:.12,lp:500,wet:1,a:.8});}
     if(was<.25&&daylight>=.25){nights++;say(L2('Sunrise! Nights passed: ','أشرقت الشمس! ليالٍ مرت: ')+nights,5);sticker('night','🌙',EXTRA[0][2]());if(!peaceful){inv[LAMP]=(inv[LAMP]||0)+3;inv[BLAST]=(inv[BLAST]||0)+2;inv[BOUNCE]=(inv[BOUNCE]||0)+1;drawBar();}
       if(ac)[67,72,76,79].forEach((m,i)=>tone(hz(m),1.2,{t:ac.currentTime+i*.15,v:.1,type:'triangle',wet:1}));}
