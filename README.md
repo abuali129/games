@@ -3,7 +3,7 @@
 Small 3D games that run in a web browser on a phone, tablet or computer. Nothing to install, no accounts, no ads.
 Progress is saved only in the browser on the device being used.
 
-- **Shardfall Isle** (Arabic and English): block building, crafting and five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil).
+- **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses and five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil).
 - **Meridian Quarter** (English): drag racing.
 - **Kiln Tyrant** (English): a boss fight.
 - **Scrapline** (English): a wave shooter with guns, for older players.
