@@ -21,7 +21,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .btn{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid #fff6;background:#0004;color:#fff;font:700 12px system-ui}
 .btn:active,.btn.on{background:#fff5}
 #jump{right:14px;bottom:64px}#place{right:90px;bottom:94px}#dig{right:14px;bottom:140px;width:72px;height:72px}
-.sm{width:46px;height:46px;top:8px;font-size:11px}#toss{right:98px;bottom:170px;width:54px;height:54px}#snd{right:10px}#menu{right:62px}#bagb{right:114px;background:#ffb52eaa}
+.sm{width:46px;height:46px;top:8px;font-size:11px}#toss{right:98px;bottom:170px;width:54px;height:54px}#snd{right:10px}#menu{right:62px}#bagb{right:114px;background:#ffb52eaa}#todo{right:166px;background:#fff8e7aa}#todon{position:absolute;right:-5px;top:-4px;background:#d3203a;border-radius:9px;padding:0 5px;font:800 11px/17px system-ui;color:#fff}
+@media (max-width:960px) and (orientation:landscape){body #quest{left:calc(50% - 80px)}}
+#todoP{display:none;position:absolute;left:50%;top:8px;bottom:58px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));z-index:4;pointer-events:auto;flex-direction:column}#x2{position:absolute;top:8px;left:8px;z-index:1;border:0;border-radius:50%;width:38px;height:38px;font:800 17px system-ui;background:#e2574c;color:#fff}
+#page{flex:1;overflow:auto;touch-action:pan-y;border-radius:14px;box-shadow:0 8px 30px #0008;color:#2a2118;text-shadow:none;font:600 17px/32px system-ui;padding:8px 58px 20px 58px;background:linear-gradient(#0000 31px,#9db9ea 31px) 0 8px/100% 32px local,#fff9e4}#page[dir=rtl]{box-shadow:inset -46px 0 0 -44px #e58a8a,0 8px 30px #0008}#page .h{font-weight:800;font-size:20px;color:#a8551a}#page .done{color:#6f7f64;text-decoration:line-through;text-decoration-thickness:2px}#page .now{font-weight:800;color:#143c8c}#page .sub{padding-inline-start:26px;font-size:16px}#page .later{color:#8d8371}#page .gift{padding-inline-start:26px;color:#b0392f;font-weight:800}#page .find{font-size:15px}
 #stick{position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid #fff5;left:16px;bottom:58px;pointer-events:auto}
 #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#fff7;left:30px;top:30px}
 .desk .sm::after{content:attr(data-k);position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:#0b1020c8;border:1px solid #fff7;border-bottom-width:3px;color:#fff;font:700 12px/16px system-ui;white-space:nowrap;direction:ltr}
@@ -66,10 +69,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div id="info"><div id="hp"></div><div id="goal"></div><div id="clock"></div></div><div id="msg"></div>
 <div id="quest"><span id="qi"></span><span><span id="qt"></span> <span id="qn"></span><small id="qs"></small></span><span id="qa"><span id="qp">⬆&#xFE0E;</span><span id="qd"></span></span></div><button class="btn" id="act"></button>
 <div id="bag"><header><span id="bt"></span><span id="note"></span><button id="x">✕</button></header><div id="mid"><div id="book"></div><div id="make"><div id="grid"></div><span id="arr">➜</span><div id="out"></div></div></div><div id="items"></div></div>
+<div id="todoP"><button id="x2">✕</button><div id="page"></div></div>
 <div id="brief"><i id="bi"></i><div><b id="bn"></b><span id="bw"></span></div></div><div id="pop"></div>
 <div id="stick" class="t"><div id="knob"></div></div>
 <button class="btn t ic" id="jump">⤒</button><button class="btn t ic" id="place">🧱</button><button class="btn t ic" id="dig">⛏️</button>
-<button class="btn t ic" id="toss">🤾</button><button class="btn sm ic" id="snd" data-k="M">🔊</button><button class="btn sm ic" id="bagb" data-k="E" data-p="Back">🎒</button><button class="btn sm ic" id="menu" data-k="Esc" data-p="Start">☰</button>
+<button class="btn t ic" id="toss">🤾</button><button class="btn sm ic" id="snd" data-k="M">🔊</button><button class="btn sm ic" id="bagb" data-k="E" data-p="Back">🎒</button><button class="btn sm ic" id="todo" data-k="N" data-p="▼">📋<span id="todon"></span></button><button class="btn sm ic" id="menu" data-k="Esc" data-p="Start">☰</button>
 <div id="bar"></div></div>
 <div id="start"><h1 id="ttl"></h1><p id="intro"></p>
 <div class="row" id="cards"></div><div class="row" id="ages"></div>
@@ -341,7 +345,7 @@ function people(t){
   for(const p of palms)if(solid(get(p[0],p[1]-1,p[2])))put3('palm',place3(p[0]+.5,p[1]-.1,p[2]+.5,p[3]+Math.sin(t*.6+p[0])*.02,p[4]),{r:6,far:touch?48:70});
   if(dhow){const b=Math.sin(t*.9)*.09;put3('dhow',mul(place3(dhow[0],SEA+.72+b,dhow[1],dhow[2]+Math.sin(t*.3)*.05),spin([0,0,0],Math.sin(t*.8)*.025,0,Math.sin(t*.7)*.04)),{r:9,far:95});
     for(let i=0;i<4;i++){const a=t*(.22+i*.03)+i*1.7,r=9+i*3,f=Math.sin(t*7+i*2)*(Math.sin(t*.5+i)>.1?.55:.08);put3('gull',place3(dhow[0]+Math.cos(a)*r,SEA+11+i*1.4+Math.sin(t*.4+i),dhow[1]+Math.sin(a)*r,-a,1.3),{far:80,pose:{armL:[0,0,f],armR:[0,0,-f]}});}}
-  if(ep){sciDraw(t);dangerDraw(t);}
+  if(ep){sciDraw(t);dangerDraw(t);drawLocks(t);}
   pearls.forEach((p,i)=>{for(let j=0;j<2;j++){const a=t*(.5+j*.13)+i*2+j*3,r=1.6+j*.9;put3('fish',place3(p[0]+.5+Math.cos(a)*r,SEA-.9-j*.6+Math.sin(t+i)*.15,p[2]+.5+Math.sin(a)*r,-a,1),{far:30,tint:[[1,.55,.25],[.3,.75,1],[1,.45,.7]][(i+j)%3],pose:{tail:[0,Math.sin(t*11+i)*.5,0]}});}});
 }
 function drawPeople(p,light,list=queue){
@@ -472,18 +476,18 @@ let HOT=[GRASS,DIRT,STONE,SAND,PLANK,BRICK,GLASS,LAMP,BOUNCE,BLAST];
 const POWERS=['Double jump: press jump again in mid-air','Swift hands: mine twice as fast','Glide: hold jump while falling','Star blade: hits are twice as strong','The sky beacon is awake!'];
 const P={x:MX+.5,y:30,z:MX+2.5,vx:0,vy:0,vz:0,yaw:0,pitch:-.1,ground:false,fly:false,hp:10,hurt:0,air:0,jumps:0,kx:0,kz:0};
 let edits={},found=0,sel=4,time=.08,playing=false,peaceful=false,nights=0,kills=0,inv={},daylight=1,mobs=[],gloom=[],parts=[],drops=[],fuses=[];
-const save=()=>({v:5,ep,S,oldLand,oldRocks,hot:HOT,made,heat,faces,qid:cur()?cur().id:'',slot,meta,q,qs,tally,stickers,log,pet,placed,qTime,hint,hints,seed,edits,found,sel,time,peaceful,nights,kills,inv,p:[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]});
+const save=()=>({v:6,ep,S,oldLand,oldRocks,hot:HOT,made,heat,faces,qid:cur()?cur().id:'',slot,meta,q,qs,tally,stickers,log,pet,placed,qTime,hint,hints,seed,edits,found,sel,time,peaceful,nights,kills,inv,p:[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]});
 function store(){try{localStorage.setItem(wkey(slot,ep),JSON.stringify(save()));}catch(e){}}
 function load(s){
   if(s&&((s.ep||0)!==ep||ep&&s.v<5&&!Object.keys(s.stickers||{}).length&&!Object.keys(s.edits||{}).length))s=null;QUESTS=EPISODES[ep].quests;S=(s&&s.S)||{};sciReset();
-  oldLand=!!s&&(s.v===2||!!s.oldLand);oldRocks=!!s&&(s.v<4||!!s.oldRocks);bag=null;$('bag').style.display='none';cast=null;energy=0;hunt={};
+  oldLand=!!s&&(s.v===2||!!s.oldLand);oldRocks=!!s&&(s.v<4||!!s.oldRocks);bag=null;$('bag').style.display=$('todoP').style.display='none';cast=null;energy=0;hunt={};
   seed=(s&&s.seed)||1+(Math.random()*1e6|0);generate();edits={};
   if(s){for(const k in s.edits){world[k]=s.edits[k];edits[k]=s.edits[k];}
     HOT=s.hot||[WOOD,...START.slice(1)];made=s.made||{};heat=s.heat||0;faces=s.faces||{};qs=s.qs||0;tally=s.tally||{};stickers=s.stickers||{};log=s.log||[];pet=s.pet===undefined?-1:s.pet;placed=s.placed||0;qTime=s.qTime||0;hint=!!s.hint;hints=s.hints||0;({found,sel,time,peaceful,nights,kills,inv}=s);q=nextQuest(0);if(s.v<4||s.qid!==(cur()?cur().id:''))qs=0;[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]=s.p;}
   else{HOT=ep?Array(10).fill(0):[...START];made={};heat=0;faces={};q=0;qs=0;tally={};stickers={};log=[];pet=-1;placed=0;qTime=0;hint=false;hints=0;peaceful=band===0||!!ep;sel=0;found=0;time=.08;nights=0;kills=0;inv={[LAMP]:2,[BOUNCE]:2};Object.assign(P,{x:MX+.5,y:beacon[1]+1.05,z:MX+2.5,yaw:0,pitch:0,fly:false,hp:10});if(ep){inv={};if(EPISODES[ep].init)EPISODES[ep].init();}}
   if(ep&&!S.ch)setChests();
   P.vx=P.vy=P.vz=P.kx=P.kz=0;gloom=[];parts=[];drops=[];fuses=[];ghosts=[];shows=[];opened=null;lastN=0;idleT=0;startT=2;closeBrief();
-  if(ep)peaceful=!!S.calm;clearFoes();toolsToBar();props.clear();for(let i=0;i<world.length;i++)if(isProp(world[i]))props.set(i,world[i]);
+  if(ep){peaceful=!!S.calm;if(s)oldFinds(s.v||1);findCd={};}clearFoes();toolsToBar();props.clear();for(let i=0;i<world.length;i++)if(isProp(world[i]))props.set(i,world[i]);
   lamps.clear();for(let i=0;i<world.length;i++)if(world[i]===LAMP||world[i]===GEM&&roofOpen(i))lamps.add(i);
   for(let x=0;x<W;x++)for(let z=0;z<D;z++)computeRoof(x,z);
   for(let i=0;i<chunks.length;i++)build(i);dirty.clear();
@@ -491,7 +495,7 @@ function load(s){
   if(ep)mobs=mobs.filter(m=>!sciClear(m.x,m.z));
   if(pet<0)mobs.push({x:MX+3.5,y:beacon[1]+1,z:MX-8.5,a:0,vy:0,t:1,hue:1});
   else mobs.push({x:P.x+1,y:P.y+.1,z:P.z-1,a:0,vy:0,t:1,hue:pet,pet:true});
-  P.fly=false;findGhosts();drawBar();hud();
+  P.fly=false;if(ep)free3();findGhosts();drawBar();hud();
 }
 function roofOpen(i){const x=i%W,z=(i/W|0)%D,y=i/(W*D)|0;return DIRS.some(d=>get(x+d[0],y+d[1],z+d[2])===AIR);}
 
@@ -553,16 +557,16 @@ function breakBlock(x,y,z,give){
   if(!give||plant(b))return;
   let item=b===GEM?CRYSTAL:b===COALORE?COAL:b===IRONORE?RAW:b===BED?0:b===GRASS?DIRT:b===CRUST&&q===0?STONE:b,n=b===COALORE?2:1;
   if(item)drops.push({x:x+.5,y:y+.4,z:z+.5,vy:4,item,n,t:0});
-  if((b===LEAF||b===BLOSSOM)&&Math.random()<.08)drops.push({x:x+.5,y:y+.4,z:z+.5,vy:3,item:APPLE,n:1,t:0});
+  if((b===LEAF||b===BLOSSOM)&&Math.random()<(owns(HAT)?.3:.08))drops.push({x:x+.5,y:y+.4,z:z+.5,vy:3,item:APPLE,n:1,t:0});
 }
 function scoop(){const d=fwd();for(let t=.3;t<REACH;t+=.1){const b=get(Math.floor(P.x+d[0]*t),Math.floor(eyeY()+d[1]*t),Math.floor(P.z+d[2]*t));if(b===WATER){inv[BUCKET]--;HOT[sel]=have(BUCKET)?HOT[sel]:0;gain(WATER);swing=1;smp('swim0',.6);drawBar();return;}if(solid(b))break;}say(L2('Look at water to fill the bucket.','انظر إلى الماء لتملأ الدلو.'),2);}
 const howTo=(b,l)=>(RECIPES.some(r=>r.id===b)?['Make some in the bag 🎒','اصنعه في الحقيبة 🎒']:SMELT.some(r=>r[1]===b)?['Make some in the furnace 🔥','اصنعه في الفرن 🔥']:['Dig to collect more.','احفر لتجمع المزيد.'])[l==='ar'?1:0];
 function place(){
   if(ep){const s=sciAim();if(s){swing=1;s.go();hud();return;}}
   const lb=lookBlock();if(lb){useBlock(lb.b);return;}
-  if(isFood(HOT[sel])&&have(HOT[sel])){eat(HOT[sel]);return;}if(HOT[sel]===ROD&&have(ROD)){fishing();return;}if(HOT[sel]===BUCKET&&have(BUCKET)){scoop();return;}
+  if(isFood(HOT[sel])&&have(HOT[sel])){eat(HOT[sel]);return;}if(HOT[sel]===ROD&&have(ROD)){fishing();return;}if(HOT[sel]===BUCKET&&have(BUCKET)){scoop();return;}if(isFind(HOT[sel])&&have(HOT[sel])){useFind(HOT[sel]);return;}
   const gh=ghostRay();if(gh&&!cur().guess){equip(gh[3]);if(!inv[gh[3]]&&band===0)inv[gh[3]]=1;}
-  const h=gh?{b:AIR,prev:gh}:ray();if(!h)return;const b=HOT[sel],t=plant(h.b)?h.v:h.prev;if(!t||!b||!canPlace(b))return;const[x,y,z]=t;if(!inb(x,y,z)||y>=H-2)return;
+  const h=gh?{b:AIR,prev:gh}:ray();if(!h)return;const b=HOT[sel];let t=plant(h.b)?h.v:h.prev;if(ep&&b===WATER)t=intoMoat(t);if(!t||!b||!canPlace(b))return;const[x,y,z]=t;if(!inb(x,y,z)||y>=H-2)return;
   if(!inv[b]){say(L2('You have no '+nameOf(b).toLowerCase()+'. '+howTo(b,'en'),'ليس لديك '+nameOf(b)+'. '+howTo(b,'ar')),2);tone(150,.15,{type:'square',v:.08,lp:600});return;}
   if(x+1>P.x-.3&&x<P.x+.3&&z+1>P.z-.3&&z<P.z+.3&&y+1>P.y&&y<P.y+1.8)return;
   if(isProp(b))faces[idx(x,y,z)]=Math.round(Math.atan2(P.x-x-.5,P.z-z-.5)/1.5708);if(!P.fly||isProp(b))inv[b]--;if(++placed>=100)sticker('builder','🏗️',EXTRA[1][2]());setBlock(x,y,z,b);if(gh&&b!==gh[3]&&cur().guess)say(cur().guess(b,gh[3]),5);swing=1;matSound(b,1.2);burst(x+.5,y+.1,z+.5,layerOf(b,0),5,2,.06);
@@ -581,7 +585,7 @@ function explode(x,y,z){
 /* throw what you hold: it flies, bumps enemies, lies on the ground and can be picked up again. Mission pieces stay with you. */
 const KEEP=()=>[SEPAL,PETAL,STAMEN,PISTIL,CRUST,UMANT,LMANT,OCORE,ICORE,LEAFLET];
 function toss(id=HOT[sel],n=1){
-  if(!have(id))return;if(KEEP().includes(id)){say(L2('Keep this, the mission needs it!','احتفظ به، فالمهمة تحتاج إليه!'),2.5);return;}
+  if(!have(id))return;if(isFind(id)){say(L2('This is a rare find. Keep it!','هذا كنز نادر. احتفظ به!'),2.5);return;}if(KEEP().includes(id)){say(L2('Keep this, the mission needs it!','احتفظ به، فالمهمة تحتاج إليه!'),2.5);return;}
   n=Math.min(n,have(id));inv[id]-=n;const d=fwd();drops.push({x:P.x+d[0]*.5,y:eyeY()-.15,z:P.z+d[2]*.5,vx:d[0]*13,vy:d[1]*13+3,vz:d[2]*13,item:id,n,t:0,fly:1});
   if(!have(id)&&HOT.includes(id))HOT[HOT.indexOf(id)]=0;swing=1;smp('cloth',.6);tone(420,.16,{to:760,v:.08});drawBar();
 }
@@ -597,9 +601,9 @@ function flying(d,dt){
 }
 function drawBar(){
   const bar=$('bar');if(!bar.firstChild)HOT.forEach((b,i)=>{const s=document.createElement('button');s.className='slot';s.append(document.createElement('i'),document.createElement('b'));s.onpointerdown=e=>{e.stopPropagation();pick(i);};s.onclick=e=>{if(!e.detail)pick(i);};bar.append(s);});
-  [...bar.children].forEach((s,i)=>{const id=HOT[i],n=have(id);if(+s.dataset.id!==id){s.dataset.id=id;s.firstChild.style.backgroundImage=id?`url(${icon(id)})`:'none';s.firstChild.className=ITEMS[id]?'':'px';}s.title=nameOf(id);s.lastChild.textContent=isTool(id)?'':n||'';s.classList.toggle('none',!n);s.classList.toggle('on',i===sel);});
+  [...bar.children].forEach((s,i)=>{const id=HOT[i],n=have(id);if(+s.dataset.id!==id){s.dataset.id=id;s.firstChild.style.backgroundImage=id?`url(${icon(id)})`:'none';s.firstChild.className=ITEMS[id]?'':'px';}s.title=nameOf(id);s.lastChild.textContent=isTool(id)?'':isFind(id)?(findCd[id]>.4?Math.ceil(findCd[id])+'s':''):n||'';s.classList.toggle('none',!n);s.classList.toggle('on',i===sel);});
 }
-function pick(i){if(bag&&held){if(isTool(held)?!auto():inBar(held)){const o=HOT.indexOf(held);if(o>=0)HOT[o]=HOT[i];HOT[i]=held;held=0;drawBag();}else{$('note').textContent=held>=120?L2('Tools work by themselves when you dig.','الأدوات تعمل وحدها عندما تحفر.'):L2('This is for crafting.','هذا للصناعة.');return;}}sel=i;drawBar();if(HOT[i])say(nameOf(HOT[i]),1.2);tone(700+i*40,.05,{v:.05});}
+function pick(i){if(bag&&held){if(isTool(held)?!auto():inBar(held)){const o=HOT.indexOf(held);if(o>=0)HOT[o]=HOT[i];HOT[i]=held;held=0;drawBag();}else{$('note').textContent=isFind(held)?L2(...FINDS[held][2]):held>=120?L2('Tools work by themselves when you dig.','الأدوات تعمل وحدها عندما تحفر.'):L2('This is for crafting.','هذا للصناعة.');return;}}sel=i;drawBar();if(HOT[i])say(nameOf(HOT[i]),1.2);tone(700+i*40,.05,{v:.05});}
 function hud(){
   $('hp').textContent=peaceful?'':'♥'.repeat(Math.max(0,Math.ceil(P.hp/2)))+'♡'.repeat(5-Math.max(0,Math.ceil(P.hp/2)));
 $('goal').textContent=ep?EPISODES[ep].icon:'★ '+found+'/5';$('clock').textContent=(daylight<.35?'☾ ':'☀ ')+(nights+1);questHud();actHud();dangerHud();
@@ -617,7 +621,7 @@ const ICONS={"table":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IDN8
 function icon(id){if(iconUrl[id])return iconUrl[id];const it=ITEMS[id];if(it&&it[3]){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');if(typeof it[3]==='function'){it[3](g);return iconUrl[id]=c.toDataURL();}g.font='50px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(it[3],32,36);return iconUrl[id]=c.toDataURL();}if(it&&ICONS[it[0]])return iconUrl[id]='data:image/png;base64,'+ICONS[it[0]];
   const c=document.createElement('canvas');c.width=c.height=TS;const l=layerOf(id,0);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(tex.slice(l*TS*TS*4,(l+1)*TS*TS*4)),TS,TS),0,0);return iconUrl[id]=c.toDataURL();}
 const dropLayer=b=>FACE[b]?layerOf(b,0):{[COAL]:14,[RAW]:28,[CRYSTAL]:21,[APPLE]:17,[FISH]:12,[COOKED]:5,[BERRY]:17}[b]||16;
-const canPlace=b=>b<100,isFood=b=>b===BERRY||b===APPLE||b===FISH||b===COOKED,inBar=b=>canPlace(b)||isFood(b)||b===ROD||b===BUCKET;
+const canPlace=b=>b<100,isFood=b=>b===BERRY||b===APPLE||b===FISH||b===COOKED,inBar=b=>canPlace(b)||isFood(b)||b===ROD||b===BUCKET||active(b);
 let made={},heat=0,faces={},props=new Map(),bag=null,grid=Array(9).fill(0),held=0,plan3=null,smelting=null,cast=null,energy=0,lastKind=-1;
 const START=[WOOD,DIRT,STONE,SAND,PLANK,BRICK,GLASS,LAMP,BOUNCE,BLAST];
 const have=id=>inv[id]||0;
@@ -625,7 +629,7 @@ function gain(id,n=1){inv[id]=have(id)+n;if(inBar(id)||isTool(id)&&!auto())toBar
 function equip(id){let i=HOT.indexOf(id);if(i<0){i=HOT.indexOf(0);if(i<0)i=HOT.findIndex(b=>!have(b));if(i<0)i=isTool(HOT[sel])?HOT.findIndex(b=>!isTool(b)):sel;if(i<0)i=sel;HOT[i]=id;}sel=i;}
 const best=k=>{for(let l=4;l>0;l--)if(have(tool(k,l)))return l;return 0;};
 /* Minecraft way (the default): the tool in the hand counts. Automatic: the best one owned is used. Chosen per player in the menu. */
-const auto=()=>!!meta.prof[slot].auto,isTool=b=>b>=120,kindOf=b=>(b-120)>>2,inHand=()=>isTool(HOT[sel])&&have(HOT[sel])?HOT[sel]:0;
+const auto=()=>!!meta.prof[slot].auto,isTool=b=>b>=120&&b<136,kindOf=b=>(b-120)>>2,inHand=()=>isTool(HOT[sel])&&have(HOT[sel])?HOT[sel]:0;
 const using=k=>auto()?best(k):inHand()&&kindOf(inHand())===k?(inHand()-120)%4+1:0;
 function toolsToBar(){if(auto()){HOT.forEach((b,i)=>{if(isTool(b))HOT[i]=0;});return;}for(let k=0;k<4;k++){const l=best(k);if(l)toBar(tool(k,l));}}
 function toBar(id){if(HOT.includes(id))return;if(isTool(id)){const o=HOT.findIndex(b=>isTool(b)&&kindOf(b)===kindOf(id));if(o>=0){if(HOT[o]<id)HOT[o]=id;return;}}let i=HOT.indexOf(0);if(i<0)i=HOT.findIndex((b,i)=>!have(b)&&i!==sel);if(i>=0)HOT[i]=id;}
@@ -652,8 +656,8 @@ function match(){
   return RECIPES.find(r=>r.w===x1-x0+1&&r.h===y1-y0+1&&[0,1].some(m=>r.cells.every((row,y)=>row.every((c,x)=>grid[(y+y0)*3+x0+(m?r.w-1-x:x)]===c))))||null;
 }
 const used=id=>grid.reduce((a,c)=>a+(c===id?1:0),0);
-function openBag(mode='craft'){if(!playing)return;bag=mode;grid.fill(0);plan3=null;held=0;digging=false;jumpHeld=false;for(const k in keys)keys[k]=false;stick={x:0,y:0};$('knob').style.transform='';$('bag').style.display='flex';$('note').textContent=mode==='furnace'?L2('Tap a row to melt it. Coal burns longest.','اضغط صفًا لتصهره. الفحم يشتعل أطول.'):L2('Tap something to make.','اضغط شيئًا لتصنعه.');if(document.pointerLockElement)document.exitPointerLock();smp('cloth',.7);drawBag();if(padOn){const b=$('bag').querySelector('button');b&&b.focus();}}
-function closeBag(){if(!bag)return;bag=null;held=0;smelting=null;$('bag').style.display='none';if(!touch&&!padOn&&playing)lock();drawBar();hud();}
+function openBag(mode='craft'){if(!playing)return;bag=mode;grid.fill(0);plan3=null;held=0;digging=false;jumpHeld=false;for(const k in keys)keys[k]=false;stick={x:0,y:0};$('knob').style.transform='';if(mode==='todo'){$('todoP').style.display='flex';drawTodo();if(document.pointerLockElement)document.exitPointerLock();smp('cloth',.7);const l=$('nowline');if(l)l.scrollIntoView({block:'center'});return;}$('bag').style.display='flex';$('note').textContent=mode==='furnace'?L2('Tap a row to melt it. Coal burns longest.','اضغط صفًا لتصهره. الفحم يشتعل أطول.'):L2('Tap something to make.','اضغط شيئًا لتصنعه.');if(document.pointerLockElement)document.exitPointerLock();smp('cloth',.7);drawBag();if(padOn){const b=$('bag').querySelector('button');b&&b.focus();}}
+function closeBag(){if(!bag)return;bag=null;held=0;smelting=null;$('bag').style.display=$('todoP').style.display='none';if(!touch&&!padOn&&playing)lock();drawBar();hud();}
 function cell(id,n,cls,fn,label){const b=document.createElement('button');b.className='it '+(cls||'');if(id){b.style.backgroundImage=`url(${icon(id)})`;b.title=label||nameOf(id);if(id<100&&!ITEMS[id])b.classList.add('px');}if(n!==undefined&&n!==''){const e=document.createElement('b');e.textContent=n;b.append(e);}b.onclick=fn;return b;}
 const wants=()=>{const k=cur();if(qs===1&&k&&k.make)return k.make();return!ep||best(0)>1?[]:best(0)?[tool(0,2)]:!have(PLANK)&&!have(STICK)?[PLANK]:!hasProp(TABLE)&&!have(TABLE)?[TABLE]:have(STICK)<2?[STICK]:have(PLANK)<3?[PLANK]:[tool(0,1)];};
 function tellNeed(r){$('note').textContent=nameOf(r.id)+(r.n>1?' ×'+r.n:'')+' = '+Object.keys(r.need).map(k=>r.need[k]+' '+nameOf(k)).join(L2(' + ',' + '));}
@@ -687,7 +691,7 @@ function drawBag(){
     const m=match();O.append(cell(m?m.id:0,m&&m.n>1?m.n:'','slot2 big'+(m&&enough(m)?' ready':''),craft));
   }
   const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0&&i!==FLOWER).sort((a,b)=>(a>=120)-(b>=120)||a-b);
-  for(const id of ids){const free=have(id)-(bag==='craft'?used(id):0);I.append(cell(id,id>=120?'':free,held===id?'on':'',()=>{held=held===id?0:id;$('note').textContent=nameOf(id)+(held?L2(': tap a square above, or a slot in the bottom bar',': اضغط مربعًا في الأعلى أو خانة في الشريط السفلي'):'');drawBag();}));}
+  for(const id of ids){const free=have(id)-(bag==='craft'?used(id):0);I.append(cell(id,id>=120?'':free,held===id?'on':'',()=>{held=held===id?0:id;$('note').textContent=isFind(id)?nameOf(id)+': '+L2(...FINDS[id][2]):nameOf(id)+(held?L2(': tap a square above, or a slot in the bottom bar',': اضغط مربعًا في الأعلى أو خانة في الشريط السفلي'):'');drawBag();}));}
   if(held&&bag==='craft'&&have(held)>used(held)){const b=document.createElement('button');b.className='sm2';b.textContent='🤾 '+L2('Throw','ارمِ');b.onclick=()=>{const id=held;held=0;toss(id,have(id)-used(id));drawBag();};I.append(b);}
   if(!ids.length)I.textContent=L2('Empty. Go and dig something!','فارغة. اذهب واحفر شيئًا!');
   if(f>=0){const b=$('bag').querySelectorAll('button');b.length&&b[Math.min(f,b.length-1)].focus();}
@@ -709,8 +713,8 @@ function craftTick(dt){
 /* nearest block of a kind, looked for once a second */
 let hunt={};
 const outside=(x,y,z)=>DIRS.some(d=>get(x+d[0],y+d[1],z+d[2])===AIR&&y+d[1]>roof[x+d[0]+W*(z+d[2])]);
-function nearest(b,R,open){const k=b+'/'+R+(open?'o':''),h=hunt[k]||(hunt[k]={t:0,p:null}),now=performance.now();if(now<h.t&&(!h.p||get(...h.p)===b))return h.p;h.t=now+1000;h.p=null;let bd=1e9;
-  for(let x=Math.max(1,P.x-R|0);x<Math.min(W-1,P.x+R);x++)for(let z=Math.max(1,P.z-R|0);z<Math.min(D-1,P.z+R);z++)for(let y=2;y<H-4;y++)if(world[idx(x,y,z)]===b){const d=(x-P.x)**2+(z-P.z)**2+(y-P.y)**2*2;if(d<bd&&(!open||outside(x,y,z))){bd=d;h.p=[x,y,z];}}return h.p;}
+function nearest(b,R,open){const k=b+'/'+R+(open?'o':''),h=hunt[k]||(hunt[k]={t:0,p:null}),now=performance.now();if(now<h.t&&(!h.p||get(...h.p)===b))return h.p;h.t=now+1000;h.p=null;let bd=1e9;const fc=ep?isClosed():[],fenced=(x,y,z)=>y>gy()-8&&fc.some(o=>hyp(x-o.l.x,z-o.l.z)<o.l.r+1.2);
+  for(let x=Math.max(1,P.x-R|0);x<Math.min(W-1,P.x+R);x++)for(let z=Math.max(1,P.z-R|0);z<Math.min(D-1,P.z+R);z++)for(let y=2;y<H-4;y++)if(world[idx(x,y,z)]===b){const d=(x-P.x)**2+(z-P.z)**2+(y-P.y)**2*2;if(d<bd&&(!open||outside(x,y,z))&&!(fc.length&&fenced(x,y,z))){bd=d;h.p=[x,y,z];}}return h.p;}
 /* near the player first, then the whole island */
 const seek=b=>nearest(b,28,b!==WOOD)||nearest(b,112,b!==WOOD)||nearest(b,112);
 const propAt=b=>{let p=null,bd=1e9;for(const[i,v]of props)if(v===b){const c=[i%W,i/(W*D)|0,(i/W|0)%D],d=Math.hypot(c[0]-P.x,c[2]-P.z);if(d<bd){bd=d;p=c;}}return p;};
@@ -808,24 +812,24 @@ function plan(){
 }
 let ghosts=[];
 /* one layer at a time from the ground up, so nothing gets boxed in */
-function findGhosts(){const k=qs===1&&cur(),m=k&&(k.id==='house'||k.plan)?(k.plan?k.plan():plan()).filter(c=>get(c[0],c[1],c[2])!==c[3]):[],y=Math.min(...m.map(c=>c[1]));ghosts=m.filter(c=>c[1]===y&&(ep||band<2||hint||c[2]<=SITE[2]));}
+function findGhosts(){const k=qs===1&&cur(),m=k&&!shut()&&(k.id==='house'||k.plan)?(k.plan?k.plan():plan()).filter(c=>get(c[0],c[1],c[2])!==c[3]):[],y=Math.min(...m.map(c=>c[1]));ghosts=m.filter(c=>c[1]===y&&(ep||band<2||hint||c[2]<=SITE[2]));}
 function ghostRay(){if(!ghosts.length)return null;const d=fwd(),e=eyeY();let pk='';for(let t=.4;t<REACH+.5;t+=.08){const x=Math.floor(P.x+d[0]*t),y=Math.floor(e+d[1]*t),z=Math.floor(P.z+d[2]*t),k=x+','+y+','+z;if(k===pk)continue;pk=k;const b=get(x,y,z);if(solid(b))return null;const g=ghosts.find(c=>c[0]===x&&c[1]===y&&c[2]===z);if(g)return g;}return null;}
-function sticker(id,icon,name){if(stickers[id])return;stickers[id]=1;$('pop').textContent=icon;$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');say(L2('New sticker: ','ملصق جديد: ')+name,4);}
+function sticker(id,icon,name){if(stickers[id])return;stickers[id]=1;if(ep)return;/* the science islands give rare finds instead */$('pop').textContent=icon;$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');say(L2('New sticker: ','ملصق جديد: ')+name,4);}
 function fireworks(n){for(let i=0;i<n;i++)shows.push(.3+i*.42+Math.random()*.2);}
 function jingle(a){if(ac)a.forEach((m,i)=>tone(hz(m),1,{t:ac.currentTime+i*.1,v:.13,type:'triangle',wet:1}));}
 function finish(){
   const k=cur();log.push({ep:EPISODES[ep].id,q:k.id,skill:k.skill||EPISODES[ep].subject,band,secs:Math.round(qTime),hints,miss:S.miss||0});S.miss=0;S.hold=null;
   for(const b in k.reward)gain(+b,k.reward[b]);drawBar();
-  smp('coins',.7);sticker(k.id,k.icon,k.name());jingle([67,72,76,79,84]);fireworks(3);if(k.done)k.done();
-  q=nextQuest(q);qs=0;startT=6;closeBrief();findGhosts();store();
-  if(q>=QUESTS.length)setTimeout(()=>q>=QUESTS.length&&playing&&brief('🌟',L2('You did it!','لقد نجحت!'),ep?L2(...EPISODES[ep].end):L2('You saved the island! The star is whole again and everyone is safe. Keep building, exploring and playing with your friend.','لقد أنقذت الجزيرة! عادت النجمة كاملة والجميع بأمان. واصل البناء والاستكشاف واللعب مع صديقك.'),16),3500);
+  smp('coins',.7);sticker(k.id,k.icon,k.name());jingle([67,72,76,79,84]);fireworks(3);if(k.done)k.done();if(ep)giveFind(k);
+  q=nextQuest(q);qs=0;startT=ep?9:6;if(!ep)closeBrief();findGhosts();store();
+  if(q>=QUESTS.length)setTimeout(()=>q>=QUESTS.length&&playing&&brief('🌟',L2('You did it!','لقد نجحت!'),ep?L2(...EPISODES[ep].end):L2('You saved the island! The star is whole again and everyone is safe. Keep building, exploring and playing with your friend.','لقد أنقذت الجزيرة! عادت النجمة كاملة والجميع بأمان. واصل البناء والاستكشاف واللعب مع صديقك.'),16),ep?9000:3500);
 }
 function questTick(dt){
   if(briefT>0&&(briefT-=dt)<=0)closeBrief();
-  if(!cur())return;if(qs===0&&(startT-=dt)<=0)startQuest();if(ep&&qs===1&&cur().tick)cur().tick(dt);
+  if(!cur())return;if(qs===0&&(startT-=dt)<=0)startQuest();if(ep&&qs===1&&cur().tick&&!shut())cur().tick(dt);
   if((flowerT-=dt)<0&&cur().id==='flowers'){flowerT=1;let b=1e9;flowerAt=null;for(let x=Math.max(0,P.x-26|0);x<Math.min(W,P.x+26);x++)for(let z=Math.max(0,P.z-26|0);z<Math.min(D,P.z+26);z++){const y=roof[x+W*z]+1;if(get(x,y,z)===FLOWER){const d=(x-P.x)**2+(z-P.z)**2;if(d<b){b=d;flowerAt=[x,y,z];}}}}
   if(qs!==1)return;
-  qTime+=dt;idleT+=dt;const n=cur().count();if(n!==lastN){if(n>lastN)tone(700+n*30,.15,{to:1100,v:.07});lastN=n;idleT=0;}
+  qTime+=dt;idleT+=dt;if(shut())return;const n=cur().count();if(n!==lastN){if(n>lastN)tone(700+n*30,.15,{to:1100,v:.07});lastN=n;idleT=0;}
   if(idleT>[45,100,120][band]&&!hint){hint=true;hints++;}
   findGhosts();if(n>=needOf(cur()))finish();
 }
@@ -847,20 +851,20 @@ let startT=2,briefT=0;
 function brief(icon,name,text,secs=11){$('bi').textContent=icon;$('bn').textContent=name;$('bw').textContent=text;$('brief').style.display='flex';briefT=secs;if(band===0)speak(name+'. '+text);}
 function closeBrief(){briefT=0;hush();$('brief').style.display='none';}
 function briefQuest(){const k=cur();if(!k||qs!==1)return;const need=needOf(k);brief(k.icon,k.name(),k.text(k.id==='cuttings'?need/3:need));}
-function startQuest(){const k=cur();if(!k||qs!==0)return;qs=1;qTime=0;lastN=k.count();idleT=0;hint=false;hints=0;if(k.start)k.start();findGhosts();jingle([76,79]);briefQuest();hud();store();}
+function startQuest(){const k=cur();if(!k||qs!==0)return;closeBrief();qs=1;qTime=0;lastN=k.count();idleT=0;hint=false;hints=0;if(k.start)k.start();findGhosts();jingle([76,79]);briefQuest();hud();store();}
 function dirTo(x,z){const dx=x+.5-P.x,dz=z+.5-P.z;let a=Math.atan2(-dx,-dz)-P.yaw;return[-a,Math.round(Math.hypot(dx,dz))];}
 function questHud(){
   const k=cur(),box=$('quest');box.style.display=k?'flex':'none';if(!k)return;
   let t,n='';$('qs').textContent='';if(qs===0){t=null;$('qi').textContent='🌟';$('qt').textContent=L2('A new mission is coming...','مهمة جديدة قادمة...');}
-  else{t=k.target?k.target():null;$('qi').textContent=k.icon;const tip=k.tip&&k.tip();$('qt').textContent=k.name();$('qs').textContent=tip||'';const need=needOf(k);if(need>1)n='\u2066'+Math.min(k.count(),need)+' / '+need+'\u2069';}
+  else{t=k.target?k.target():null;$('qi').textContent=k.icon;const tip=k.tip&&k.tip();$('qt').textContent=k.name();$('qs').textContent=tip||'';const need=needOf(k);if(need>1&&!shut())n='\u2066'+Math.min(k.count(),need)+' / '+need+'\u2069';}
   if(qs===1&&k.id==='treasure'&&band>0){const e=Math.floor(P.x)-MX,s=MX-Math.floor(P.z);n=(e?Math.abs(e)+' '+(e>0?L2('east','شرقًا'):L2('west','غربًا')):'0')+(L2(', ','، '))+(s?Math.abs(s)+' '+(s>0?L2('north','شمالًا'):L2('south','جنوبًا')):'0');}
-  $('qn').textContent=n;$('qa').style.display=t?'':'none';if(t){const[a,d]=dirTo(t[0],t[2]);$('qp').style.transform=`rotate(${a}rad)`;$('qd').textContent=d;}
+  $('todon').textContent=Math.min(q,QUESTS.length)+'/'+QUESTS.length;$('qn').textContent=n;$('qa').style.display=t?'':'none';if(t){const[a,d]=dirTo(t[0],t[2]);$('qp').style.transform=`rotate(${a}rad)`;$('qd').textContent=d;}
 }
 function actHud(){const c=!bag&&playing?context():null;$('act').style.display=c?'block':'none';if(c)$('act').textContent=c.icon+(padOn?' X':touch?'':' E');}
 
 /* ---------- input ---------- */
 const keys={};let jumpHeld=false,jumpEdge=false,stick={x:0,y:0},look=null,move=null;
-addEventListener('keydown',e=>{if(!playing)return;if(bag){if(!e.repeat&&['KeyE','KeyB','Escape'].includes(e.code)){e.preventDefault();closeBag();}else{const n=e.code.startsWith('Digit')?(+e.code[5]||10):0;if(n)pick(n-1);}return;}if(e.code==='KeyE'&&!e.repeat){if(context())act();else openBag();return;}if(e.code==='KeyB'&&!e.repeat){openBag();return;}keys[e.code]=true;if(e.code==='Escape'){openMenu();return;}if(e.repeat)return;if(e.code==='KeyQ')toss();if(e.code==='Space'){jumpEdge=true;e.preventDefault();}const n=e.code.startsWith('Digit')?(+e.code[5]||10):0;if(n)pick(n-1);});
+addEventListener('keydown',e=>{if(!playing)return;if(bag){if(!e.repeat&&['KeyE','KeyB','KeyN','Escape'].includes(e.code)){e.preventDefault();closeBag();}else{const n=e.code.startsWith('Digit')?(+e.code[5]||10):0;if(n)pick(n-1);}return;}if(e.code==='KeyE'&&!e.repeat){if(context())act();else openBag();return;}if(e.code==='KeyB'&&!e.repeat){openBag();return;}if(e.code==='KeyN'&&!e.repeat){openTodo();return;}keys[e.code]=true;if(e.code==='Escape'){openMenu();return;}if(e.repeat)return;if(e.code==='KeyQ')toss();if(e.code==='Space'){jumpEdge=true;e.preventDefault();}const n=e.code.startsWith('Digit')?(+e.code[5]||10):0;if(n)pick(n-1);});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;digging=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -889,15 +893,15 @@ hold('jump',()=>{jumpHeld=true;jumpEdge=true;},()=>jumpHeld=false);
 hold('dig',()=>digging=true,()=>digging=false);
 $('place').onpointerdown=place;$('toss').onpointerdown=e=>{e.preventDefault();toss();};$('menu').onpointerdown=()=>openMenu();
 const mute=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇';if(!sound)hush();audioInit();if(master)master.gain.value=sound?1:0;};$('snd').onpointerdown=mute;addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){mute();if(playing)say(sound?L2('Sound on','الصوت يعمل'):L2('Sound off','الصوت مكتوم'),2);}});
-$('bagb').onpointerdown=e=>{e.preventDefault();bag?closeBag():openBag(near3(TABLE)||!near3(FURN)?'craft':'craft');};$('x').onclick=closeBag;
-$('act').onpointerdown=e=>{e.preventDefault();act();};$('brief').onpointerdown=e=>{e.stopPropagation();closeBrief();};$('quest').onpointerdown=e=>{e.stopPropagation();briefQuest();};
+$('bagb').onpointerdown=e=>{e.preventDefault();bag?closeBag():openBag(near3(TABLE)||!near3(FURN)?'craft':'craft');};$('x').onclick=$('x2').onclick=closeBag;$('todo').onpointerdown=e=>{e.preventDefault();bag==='todo'?closeBag():openTodo();};
+$('act').onpointerdown=e=>{e.preventDefault();act();};$('brief').onpointerdown=e=>{e.stopPropagation();closeBrief();if(ep&&qs===0)startT=Math.min(startT,.8);};$('quest').onpointerdown=e=>{e.stopPropagation();briefQuest();};
 let sure=false;
 function menu(){
   sure=false;document.documentElement.lang=lang;for(const i of['start','quest','msg','brief'])$(i).dir=lang==='ar'?'rtl':'ltr';
   $('ttl').textContent=L2('SHARDFALL ISLE','جزيرة النجمة');$('ttl').style.letterSpacing=lang==='ar'?'0':'';
   $('intro').textContent=L2('A star has fallen on the island. Make friends, build, dive and dig to bring its light back.','سقطت نجمة على الجزيرة. كوّن أصدقاء وابنِ واغطس واحفر لتعيد نورها.');
-  $('how').textContent=getPad()?L2('🎮 Left stick: move. Right stick: look. A jump, RT dig, LT build, X use, LB/RB choose, Y throw, Back/Select bag, Start menu.','🎮 العصا اليسرى للمشي واليمنى للنظر. A للقفز، RT للحفر، LT للبناء، X للاستخدام، LB/RB للاختيار، Y للرمي، Back للحقيبة، Start للقائمة.'):touch?L2('Left circle: move. Drag the screen: look. Hold ⛏️ to dig. 🧱 builds and uses. 🤾 throws. 🎒 crafts.','الدائرة اليسرى للمشي. اسحب الشاشة للنظر. اضغط مطولًا على ⛏️ للحفر. و🧱 للبناء والاستخدام و🤾 للرمي و🎒 للصناعة.'):L2('WASD move, mouse look, Space jump, Shift run, E use or open the bag, Q throw, M sound, Esc menu. Hold left click to dig, right click to build.','التحرك WASD، النظر بالفأرة، القفز Space، الجري Shift، الاستخدام وفتح الحقيبة E، الرمي Q، الصوت M، القائمة Esc. الزر الأيسر للحفر والأيمن للبناء.');
-  $('cards').innerHTML='';meta.prof.forEach((p,i)=>{const w=i===slot?save():read(wkey(i)),c=document.createElement('button');c.className='card'+(i===slot?' on':'');const f=document.createElement('i');f.textContent=AVATARS[p.a];c.append(f,'🏅 '+(EPISODES.reduce((n,o,e)=>{if(o.hidden)return n;const v=i===slot&&e===ep?w:read(wkey(i,e));return n+(v&&v.stickers?Object.keys(v.stickers).length:0);},0)));
+  $('how').textContent=getPad()?L2('🎮 Left stick: move. Right stick: look. A jump, RT dig, LT build, X use, LB/RB choose, Y throw, Back/Select bag, Start menu.','🎮 العصا اليسرى للمشي واليمنى للنظر. A للقفز، RT للحفر، LT للبناء، X للاستخدام، LB/RB للاختيار، Y للرمي، Back للحقيبة، Start للقائمة.'):touch?L2('Left circle: move. Drag the screen: look. Hold ⛏️ to dig. 🧱 builds and uses. 🤾 throws. 🎒 crafts.','الدائرة اليسرى للمشي. اسحب الشاشة للنظر. اضغط مطولًا على ⛏️ للحفر. و🧱 للبناء والاستخدام و🤾 للرمي و🎒 للصناعة.'):L2('WASD move, mouse look, Space jump, Shift run, E use or open the bag, Q throw, N to-do list, M sound, Esc menu. Hold left click to dig, right click to build.','التحرك WASD، النظر بالفأرة، القفز Space، الجري Shift، الاستخدام وفتح الحقيبة E، الرمي Q، قائمة المهام N، الصوت M، القائمة Esc. الزر الأيسر للحفر والأيمن للبناء.');
+  $('cards').innerHTML='';meta.prof.forEach((p,i)=>{const w=i===slot?save():read(wkey(i)),c=document.createElement('button');c.className='card'+(i===slot?' on':'');const f=document.createElement('i');f.textContent=AVATARS[p.a];c.append(f,'🏅 '+(EPISODES.reduce((n,o,e)=>{if(o.hidden)return n;const v=i===slot&&e===ep?w:read(wkey(i,e));return n+(v&&v.stickers?o.quests.filter(k=>v.stickers[k.id]).length:0);},0)));
     c.onclick=()=>{if(i===slot)p.a=(p.a+1)%AVATARS.length;else{store();slot=i;band=p.band;ep=openEp(p.ep);load(read(wkey(i,ep)));sunUp();}storeMeta();menu();};$('cards').append(c);});
   $('ages').innerHTML='';AGES.forEach((g,i)=>{const c=document.createElement('button');c.className='pill'+(i===band?' on':'');c.textContent=g;c.onclick=()=>{if(!ep&&!q&&!qs)peaceful=i===0;band=meta.prof[slot].band=i;lastN=0;findGhosts();storeMeta();store();menu();};$('ages').append(c);});
   $('eps').innerHTML='';EPISODES.forEach((e,i)=>{if(e.hidden)return;const w=i===ep?save():read(wkey(slot,i)),n=w&&w.stickers?e.quests.filter(k=>w.stickers[k.id]).length:0,c=document.createElement('button');c.className='card ep'+(i===ep?' on':'');const f=document.createElement('i');f.textContent=e.icon;c.append(f,L2(...e.name),document.createElement('br'),n>=e.quests.length?'✅':'\u2066'+n+'/'+e.quests.length+'\u2069');
@@ -905,10 +909,10 @@ function menu(){
   if(ep)$('intro').textContent=L2(...EPISODES[ep].intro);
   $('mobs').style.display='none';$('book2').style.display=ep?'':'none';$('book2').textContent=L2('📖 Monster book','📖 دليل الوحوش');$('go').textContent=L2('▶ Play','▶ العب');$('calm').textContent=peaceful?(ep?L2('⚔️ Enemies: off','⚔️ الأعداء: لا'):L2('🌙 Night monsters: off','🌙 وحوش الليل: لا')):ep?L2('⚔️ Enemies: on','⚔️ الأعداء: نعم'):L2('🌙 Night monsters: on','🌙 وحوش الليل: نعم');
   $('tls').textContent=auto()?L2('⛏️ Tools: automatic','⛏️ الأدوات: تلقائية'):L2('⛏️ Tools: like Minecraft','⛏️ الأدوات: مثل ماينكرافت');$('home').textContent=L2('🏠 Back to the start','🏠 عودة إلى البداية');$('new').textContent=L2('🏝️ New island','🏝️ جزيرة جديدة');$('lng').textContent=lang==='ar'?'English':'العربية';
-  $('stk').innerHTML='';for(const[id,ic]of[...QUESTS.map(k=>[k.id,k.icon]),...EXTRA]){const e=document.createElement('span');e.textContent=ic;if(stickers[id])e.className='on';$('stk').append(e);}
+  $('stk').innerHTML='';for(const[id,ic]of ep?QUESTS.map(k=>[k.id,FINDS[PRIZE[k.id]][0]]):[...QUESTS.map(k=>[k.id,k.icon]),...EXTRA]){const e=document.createElement('span');e.textContent=ic;if(stickers[id])e.className='on';$('stk').append(e);}
   [...$('bar').children].forEach((e,i)=>e.title=nameOf(HOT[i]));
 }
-function openMenu(){$('labs').style.display='none';closeBrief();if(bag){bag=null;$('bag').style.display='none';}playing=false;digging=false;$('start').style.display='flex';menu();store();if(ac)ac.suspend();}
+function openMenu(){$('labs').style.display='none';closeBrief();if(bag){bag=null;$('bag').style.display=$('todoP').style.display='none';}playing=false;digging=false;$('start').style.display='flex';menu();store();if(ac)ac.suspend();}
 function play(){if(peaceful){gloom=[];P.hp=10;}playing=true;$('start').style.display='none';$('labs').style.display='';audioInit();if(!touch)lock();$('msg').textContent='';drawBar();hud();storeMeta();}
 $('book2').onclick=()=>{const e=$('mobs'),on=e.style.display!=='flex';if(on)mobBook();e.style.display=on?'flex':'none';if(on)e.scrollIntoView({behavior:'smooth',block:'start'});};$('go').onclick=play;$('tls').onclick=()=>{meta.prof[slot].auto=!auto();toolsToBar();drawBar();storeMeta();store();menu();};$('calm').onclick=()=>{peaceful=!peaceful;if(ep){S.calm=peaceful;clearFoes();}store();menu();};
 $('home').onclick=()=>{P.x=MX+.5;P.z=MX+2.5;P.y=beacon[1]+1.1;P.vx=P.vy=P.vz=0;while(hits(P.x,P.y,P.z)&&P.y<H)P.y++;store();play();};
@@ -921,7 +925,7 @@ const dead=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;
 function getPad(){try{for(const g of navigator.getGamepads())if(g&&g.connected&&g.buttons.length>5)return g;}catch(e){}return null;}
 function rumble(s,ms){if(!padOn)return;try{const g=getPad();g&&g.vibrationActuator&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:s,weakMagnitude:s}).catch(()=>{});}catch(e){}}
 function padMode(on){if(padOn===on)return;padOn=on;document.body.classList.toggle('pad',on);if(!on){pad={x:0,y:0,run:false};document.activeElement&&document.activeElement.blur();}if(!playing)menu();}
-const padButtons=()=>bag?[...$('bag').querySelectorAll('button:not(.in)'),...$('bar').children]:[...$('start').querySelectorAll('button')];
+const padButtons=()=>bag==='todo'?[$('x2')]:bag?[...$('bag').querySelectorAll('button:not(.in)'),...$('bar').children]:[...$('start').querySelectorAll('button')];
 function padMenu(dx,dy){
   const all=padButtons(),a=document.activeElement;if(!all.includes(a)){(bag?all[0]:$('go')).focus();return;}
   const c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];},[x,y]=c(a);let b=null,bd=1e9;
@@ -935,7 +939,7 @@ function padTick(dt){
   if(!playing||bag){
     padT-=dt;const x=b[15]?1:b[14]?-1:Math.abs(ax[0])>.5?Math.sign(ax[0]):0,y=b[13]?1:b[12]?-1:Math.abs(ax[1])>.5?Math.sign(ax[1]):0;
     if(!x&&!y)padT=0;else if(padT<=0){padT=.28;padMenu(y?0:x,y);}
-    if(bag){if(hit(0)){const a=document.activeElement;padButtons().includes(a)?a.click():padButtons()[0].focus();}else if(hit(1)||hit(8)||hit(9))closeBag();}
+    if(bag){if(hit(0)){const a=document.activeElement;padButtons().includes(a)?a.click():padButtons()[0].focus();}else if(hit(1)||hit(8)||hit(9)||bag==='todo'&&hit(13))closeBag();else if(bag==='todo'&&y)$('page').scrollTop+=y*dt*700;}
     else if(hit(0)){const a=document.activeElement,i=[...$('start').querySelectorAll('button')].indexOf(a);if(i>=0){a.click();if(!playing){const l=$('start').querySelectorAll('button');l[Math.min(i,l.length-1)].focus();}}else $('go').focus();}
     else if(hit(9))play();
   }
@@ -943,7 +947,7 @@ function padTick(dt){
     pad.x=ax[0]||0;pad.y=ax[1]||0;pad.run=!!b[10];const s=band===0?1.9:2.6,q=v=>v*Math.abs(v);if(padOn)turn(q(ax[2]||0)*s*dt*1.3,q(ax[3]||0)*s*dt);
     if(hit(0)){jumpHeld=true;jumpEdge=true;}if(up(0))jumpHeld=false;
     if(hit(7)||hit(1))digging=true;if(up(7)||up(1))digging=false;if(hit(6))place();if(hit(2))act();if(hit(3))toss();
-    if(hit(5)||hit(15))pick((sel+1)%10);if(hit(4)||hit(14))pick((sel+9)%10);if(hit(8)){padPrev=b;openBag();return;}if(hit(9)){padPrev=b;openMenu();return;}
+    if(hit(5)||hit(15))pick((sel+1)%10);if(hit(4)||hit(14))pick((sel+9)%10);if(hit(8)){padPrev=b;openBag();return;}if(hit(13)){padPrev=b;openTodo();return;}if(hit(9)){padPrev=b;openMenu();return;}
   }
   padPrev=b;
 }
@@ -960,7 +964,7 @@ function step(dt){
   const l=Math.hypot(f,r);if(l>1){f/=l;r/=l;}
   const water=liquid(get(Math.floor(P.x),Math.floor(P.y+.4),Math.floor(P.z)));
   if(water&&!wasWet&&P.vy<-4){if(!smp(any('splash',2),.8,{wet:1}))hiss(.6,{f:1400,to:300,v:.45,wet:1});burst(P.x,P.y+.5,P.z,12,30,6,.12);}wasWet=water;if(water&&Math.hypot(P.vx,P.vz)>1&&(stepD+=dt*3)>2.1){stepD=0;smp(get(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z))===WATER?'bubble':any('swim',2),.35);}
-  const sprint=keys.ShiftLeft||pad.run||Math.hypot(pad.x,pad.y)>.93&&pad.y<-.6||Math.hypot(stick.x,stick.y)>.95&&stick.y<-.7,sp=P.fly?12:water?(q>5||ep===3?6:3.2):(sprint?7.2:4.8)*(energy>0?1.35:1),s=Math.sin(P.yaw),c=Math.cos(P.yaw);
+  const sprint=keys.ShiftLeft||pad.run||Math.hypot(pad.x,pad.y)>.93&&pad.y<-.6||Math.hypot(stick.x,stick.y)>.95&&stick.y<-.7,sp=P.fly?12:water?(q>5||ep===3?6:3.2):(sprint?7.2:4.8)*(energy>0?1.35:1)*(owns(HORN)?1.25:1),s=Math.sin(P.yaw),c=Math.cos(P.yaw);
   const ease=Math.min(1,dt*(P.ground?14:5));P.vx+=((-s*f+c*r)*sp-P.vx)*ease;P.vz+=((-c*f-s*r)*sp-P.vz)*ease;P.kx*=Math.exp(-dt*4);P.kz*=Math.exp(-dt*4);
   const jump=keys.Space||jumpHeld;let glide=false;
   const lad=[0,.9].some(h=>get(Math.floor(P.x),Math.floor(P.y+h),Math.floor(P.z))===LADDER);
@@ -969,7 +973,7 @@ function step(dt){
   else if(water){P.vy+=((jump?3.8:-1.6)-P.vy)*Math.min(1,dt*6);P.jumps=0;P.air=0;}
   else{
     P.vy=Math.max(-32,P.vy-25*dt);
-    if(P.ground){P.jumps=0;if(jump){P.vy=8.4;matSound(get(Math.floor(P.x),Math.floor(P.y-.5),Math.floor(P.z)),.6);}}
+    if(P.ground){P.jumps=0;if(jump){P.vy=owns(SBOOT)||owns(RING)?12:8.4;matSound(get(Math.floor(P.x),Math.floor(P.y-.5),Math.floor(P.z)),.6);}}
     else if(jumpEdge&&pw(1)&&P.jumps<1){P.jumps++;P.vy=8.6;tone(380,.2,{to:760,v:.1,wet:1});burst(P.x,P.y,P.z,13,14,3,.08,{g:2});}
     if(pw(3)&&jump&&P.vy<-2.2){P.vy=-2.2;glide=true;if(Math.random()<dt*20)burst(P.x,P.y,P.z,13,1,1,.07,{g:1});}
   }
@@ -1024,7 +1028,7 @@ function step(dt){
   }
   for(let i=shows.length;i--;)if((shows[i]-=dt)<0){shows.splice(i,1);const an=P.yaw+(Math.random()-.5)*1.6,r=14+Math.random()*8,x=P.x-Math.sin(an)*r,z=P.z-Math.cos(an)*r,y=P.y+9+Math.random()*6;burst(x,y,z,[10,13,17,22,12][Math.random()*5|0],44,13,.24,{g:4});smp(any('fw',3),.6,{wet:1})||hiss(.5,{type:'lowpass',f:1200,to:90,v:.4,wet:1});tone(1500,.5,{to:500,v:.04,wet:1});}
   if(qs===1&&cur()&&cur().id==='treasure'&&get(chest[0],chest[1],chest[2])===CHEST&&Math.hypot(chest[0]+.5-P.x,chest[2]+.5-P.z)<3.2&&Math.random()<dt*22)burst(chest[0]+.5,chest[1]+2.2,chest[2]+.5,13,1,1.2,.08,{g:-1});
-  craftTick(dt);questTick(dt);if(ep){sciTick(dt);dangerTick(dt);}if(opened&&(opened.t+=dt)>5){burst(opened.x+.5,opened.y+1.2,opened.z+.5,13,20,4,.1,{g:2});opened=null;}
+  craftTick(dt);questTick(dt);if(ep){sciTick(dt);gateTick(dt);dangerTick(dt);}if(opened&&(opened.t+=dt)>5){burst(opened.x+.5,opened.y+1.2,opened.z+.5,13,20,4,.1,{g:2});opened=null;}
   for(const q of[...fuses]){q.t-=dt;if(Math.random()<dt*30)burst(q.x+.5,q.y+1.1,q.z+.5,10,1,2,.08,{g:-2});if((q.tick=(q.tick||0)-dt)<0){q.tick=Math.max(.07,q.t*.15);tone(1200,.05,{type:'square',v:.06,lp:2500});}if(q.t<=0){fuses.splice(fuses.indexOf(q),1);explode(q.x,q.y,q.z);}}
   for(const d of[...drops]){d.t+=dt;const dx=P.x-d.x,dy=P.y+.8-d.y,dz=P.z-d.z,l=Math.hypot(dx,dy,dz);
     if(d.vx!==undefined&&flying(d,dt)){drops.splice(drops.indexOf(d),1);continue;}
@@ -1054,7 +1058,7 @@ function solidBoxes(t){
   const groups=[[[1,1,1],[]],...COLS.map(c=>[c,[]]),[[.13,.07,.2],[]],[[1,.4,.45],[]]];const A=groups[0][1];
   for(const c of ghosts){const w=get(c[0],c[1],c[2]);if(solid(w)){box(groups[5][1],c[0]+.5,c[1]-.02,c[2]+.5,1.04,1.04,1.04,0,15);continue;}const z=.42+Math.sin(t*3+c[0]+c[1]+c[2])*.05;if(cur()&&cur().guess){box(A,c[0]+.5,c[1]+.5-z/2,c[2]+.5,z,z,z,0,15);continue;}box(A,c[0]+.5,c[1]+.5-z/2,c[2]+.5,z,z,z,0,layerOf(c[3],0));}
   if(qs===1&&cur()){if(cur().id==='pearls')for(const p of pearls)if(get(p[0],p[1],p[2])===PEARL)box(A,p[0]+.5,p[1]+1,p[2]+.5,.06,9,.06,t,26);}
-  if(ep)sciBoxes(A,t);
+  if(ep){sciBoxes(A,t);lockBoxes(A,t);}
   for(const d of drops)box(A,d.x,d.y+Math.sin(t*3+d.x)*.08,d.z,.28,.28,.28,t*2,dropLayer(d.item));
   if(cast){const y=SEA+.9-(cast.bite>0?.18:0)+Math.sin(t*3)*.03,F=fwd(),R=[Math.cos(P.yaw),0,-Math.sin(P.yaw)],hx=P.x+F[0]*1.1+R[0]*.45,hy=eyeY()+.35+F[1],hz=P.z+F[2]*1.1+R[2]*.45;box(A,cast.x,y,cast.z,.16,.1,.16,0,16);box(A,cast.x,y+.1,cast.z,.16,.09,.16,0,17);for(let i=1;i<24;i++){const k=i/24;box(A,cast.x+(hx-cast.x)*k,y+.15+(hy-y-.15)*k-Math.sin(k*3.14)*.5,cast.z+(hz-cast.z)*k,.018,.05,.018,0,16);}}
   for(const p of parts)box(A,p.x,p.y,p.z,p.s,p.s,p.s,p.t*3,p.l,1,p.l===13||p.l===10?.45:p.u,p.l===13||p.l===10?.45:p.w,p.l===13||p.l===10?.1:.25);
@@ -1153,7 +1157,7 @@ function bring(x,z,y){P.x=x+.5;P.z=z+.5;P.y=y===undefined?ground(x,z)+1.05:y;P.v
 const LOOT=[[[APPLE,3],[STICK,4]],[[COAL,4],[LADDER,6]],[[RAW,4],[COAL,3]],[[BUCKET,1],[APPLE,2]],[[LAMP,4],[GLASS,8]],[[INGOT,3],[COOKED,2]],[[CRYSTAL,1],[BLAST,3]]];
 function setChests(){
   S.ch=[];const p0=[MX,MX];for(let n=0;n<900&&S.ch.length<LOOT.length;n++){const i=S.ch.length,a=rnd(n,1,810)*6.283,r=i<2?13+rnd(n,2,810)*7:18+rnd(n,2,810)*30,x=Math.round(p0[0]+Math.cos(a)*r),z=Math.round(p0[1]+Math.sin(a)*r);
-    if(x<4||z<4||x>W-5||z>D-5||zonesOf().some(q=>hyp(x-q[0],z-q[1])<q[2]+1)||S.ch.some(c=>hyp(c.x-x,c.z-z)<(n<500?14:7)))continue;const y=ground(x,z);
+    if(x<4||z<4||x>W-5||z>D-5||zonesOf().some(q=>hyp(x-q[0],z-q[1])<q[2]+1)||QUESTS.some(k=>LOCKS[k.id]&&hyp(x-LOCKS[k.id].x,z-LOCKS[k.id].z)<LOCKS[k.id].r+5)||ep===4&&hyp(x-VOL[2][0],z-VOL[2][1])<20||S.ch.some(c=>hyp(c.x-x,c.z-z)<(n<500?14:7)))continue;const y=ground(x,z);
     if(y<=SEA||![GRASS,SAND,SNOW,STONE,DIRT].includes(get(x,y,z))||model(get(x,y+1,z))||!DIRS.some(d=>!d[1]&&Math.abs(ground(x+d[0],z+d[2])-y)<2))continue;S.ch.push({x,z,y:y+1});}
 }
 const chestY=c=>{let y=c.y;while(y>1&&!solid(get(c.x,y-1,c.z)))y--;while(solid(get(c.x,y,c.z))&&y<H-2)y++;return y;};
@@ -1163,7 +1167,7 @@ const chestSpots=()=>!ep||!S.ch?[]:S.ch.map((c,i)=>c.o?null:{x:c.x+.5,y:chestY(c
 /* things you can use: {x,y,z,r,icon,label,go}. The nearest one in front of the player takes the action button. */
 let SP=[],spT=0,spOn=null;
 const sciSpots=()=>!ep||qs!==1||!cur()||!cur().spots?[]:cur().spots();
-function sciNear(){SP=sciSpots().concat(chestSpots());let b=null,bd=1e9;const F=fwd();for(const s of SP){if(!s.go)continue;const dx=s.x-P.x,dz=s.z-P.z,d=hyp(dx,dz);if(d>(s.r||2.7)||Math.abs(s.y-P.y)>3.2)continue;const f=(dx*F[0]+dz*F[2])/((d||1)*(hyp(F[0],F[2])||1));if(d>1.1&&f<.1)continue;const q=d-f*1.5;if(q<bd){bd=q;b=s;}}return spOn=b;}
+function sciNear(){SP=sciSpots().concat(chestSpots(),shutSpots());let b=null,bd=1e9;const F=fwd();for(const s of SP){if(!s.go)continue;const dx=s.x-P.x,dz=s.z-P.z,d=hyp(dx,dz);if(d>(s.r||2.7)||Math.abs(s.y-P.y)>3.2)continue;const f=(dx*F[0]+dz*F[2])/((d||1)*(hyp(F[0],F[2])||1));if(d>1.1&&f<.1)continue;const q=d-f*1.5;if(q<bd){bd=q;b=s;}}return spOn=b;}
 function sciAim(){const s=sciNear();if(!s||!s.icon)return null;const F=fwd(),dx=s.x-P.x,dy=s.y+.5-eyeY(),dz=s.z-P.z,l=hyp(dx,dy,dz)||1;return(dx*F[0]+dy*F[1]+dz*F[2])/l>.93?s:null;}
 const LAB=[];
 function sciLabels(M){
@@ -1210,7 +1214,7 @@ function sciTick(dt){
   if(quake>0){quake-=dt;shake=Math.max(shake,.55);if(Math.random()<dt*14){tone(45+Math.random()*30,.3,{type:'sawtooth',v:.12,lp:200});rumble(.5,120);}}
   for(const o of[...ooze])if((o.t-=dt)<0){const inMe=Math.abs(P.x-o.x-.5)<.85&&Math.abs(P.z-o.z-.5)<.85&&P.y<o.y+1.05&&P.y+1.8>o.y;if(inMe)o.t=1;else{ooze.splice(ooze.indexOf(o),1);if([AIR,LAVA].includes(get(o.x,o.y,o.z))){setBlock(o.x,o.y,o.z,LMANT);tone(90,.2,{to:60,v:.05});}}}
   for(const n of NPC)if(n.follow){const d=hyp(n.x-P.x,n.z-P.z);if(d>2.4){const k=Math.min(1,dt*(d>9?4:1.6));n.x+=(P.x-n.x)*k;n.z+=(P.z-n.z)*k;}n.y=P.y;}
-  if(ep===4&&!peaceful&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA){hurt(1,P.x+1,P.z);P.vy=8;}else if(ep===4&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA)P.vy=9;
+  if(ep===4&&!peaceful&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA){hurt(1,P.x+1,P.z);P.vy=8;}else if(ep===4&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA)P.vy=9;
 }
 function sciBroke(x,y,z,b){if(b===LMANT&&ep===3)ooze.push({x,y,z,t:9});if(cur()&&cur().broke)cur().broke(x,y,z,b);}
 function sciBoxes(A,t){
@@ -1259,7 +1263,7 @@ EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['Th
     for(let x=27;x<=41;x++)for(let z=29;z<=43;z++){const d=hyp(x-34,z-36);if(d<6.5)for(let j=0;j<3;j++)put(x,y-j,z,AIR);if(d<6.5)put(x,y-3,z,SAND);}for(const[x,z]of ROCKS)fill(x,y-2,z,x,y,z,STONE);
     for(let x=48;x<=64;x++)for(let z=74;z<=86;z++)if(x===48||x===64||z===74||z===86)if(!(x===56&&z===74))put(x,y+1,z,LEAF);},
   init(){S.pl=[0,1,2].map(k=>({x:MX-4+k*4,z:MX-29,k,g:1,w:1}));S.sl=[{g:1,cd:0}];S.hy=[{r:0,b:-1}];S.rb=RAB0.map(r=>({...r,g:1,o:1}));},
-  tick(dt){for(const p of S.pl)if(p.g<1)p.g=Math.min(1,p.g+dt/(p.wet?9:18));for(const s of S.sl){s.cd=Math.max(0,s.cd-dt);s.g=Math.min(1,s.g+dt/3);}for(const r of S.rb)r.g=Math.min(1,r.g+dt/6);},
+  tick(dt){for(const p of S.pl)if(p.g<1)p.g=Math.min(1,p.g+dt*(owns(HAT)?2:1)/(p.wet?9:18));for(const s of S.sl){s.cd=Math.max(0,s.cd-dt);s.g=Math.min(1,s.g+dt/3);}for(const r of S.rb)r.g=Math.min(1,r.g+dt/6);},
   draw(t){for(const p of S.pl){const s=.3+.7*p.g;put3(PLANTS[p.k][0],place3(p.x+.5,gy()+1,p.z+.5,p.w?0:p.x,s*1.55),{pose:p.g<1?{armL:[0,0,0,.01],head:[0,0,0,p.g]}:{},far:46});}
     S.sl.forEach((s,i)=>{const[x,z]=SLP(i),h=Math.abs(Math.sin(t*2.4+i*.4)),q=.5+.5*s.g;if(S.shieldT&&S.pick==='rab'&&S.shieldT>3)return put3('slime',place3(x+.5,gy()+1,z+.5,i,q*1.2,q*.35),{tint:[.45,.45,.4]});put3('slime',place3(x+.5,gy()+1+h*.25,z+.5,i*.7+Math.sin(t*.5)*.4,q*(1.05-h*.1),q*(.9+h*.2)),{tint:[.6,1,.55]});});
     if(S.hy.length>1||cur()&&['hydra'].includes(cur().id))for(const y of S.hy){const[x,z]=ROCKS[y.r];put3('hydra',place3(x+.5,gy()+1,z+.5,x,.95),{pose:{head:[Math.sin(t+x)*.1,t*.2,0]}});if(y.b>=0)put3('hydra',mul(place3(x+.5,gy()+1.45,z+.5,x,.42*Math.min(1,.15+y.b)),spin([0,0,0],0,0,-1.1)),{tint:[1,1,1]});}
@@ -1436,14 +1440,14 @@ function shakeTest(){ /* the building rules: strong blocks, a wide base, no heav
   for(let j=1;j<tall;j++){const e=ext(j),p=ext(j-1);if(e[2]>p[2]*1.6+1)return{m:L2('Heavy top! Higher floors must not be bigger than the ones under them.','الأعلى ثقيل! يجب ألا تكون الطوابق العليا أكبر من التي تحتها.')};}
   return{ok:1};}
 EPISODES.push({id:'sci-volcano',subject:'science 5-1',icon:'🔥',name:['Volcano island','جزيرة البراكين'],sky:{ash:1},
-  intro:['Three volcanoes, shaking ground and a sea that behaves strangely. Keep everyone safe!','ثلاثة براكين وأرض تهتز وبحر يتصرف بغرابة. احمِ الجميع!'],end:['Everyone is safe, because you knew what to do before it happened. You are the island\'s guardian now!','الجميع بخير لأنك عرفت ماذا تفعل قبل أن يحدث. أنت الآن حارس الجزيرة!'],
+  intro:['Three volcanoes, shaking ground and a sea that behaves strangely. Someone says the Volcano King hides in one of the mountains!','ثلاثة براكين وأرض تهتز وبحر يتصرف بغرابة. ويقال إن ملك البراكين يختبئ داخل أحد الجبال!'],end:['Everyone is safe, because you knew what to do before it happened. You are the island\'s guardian now!','الجميع بخير لأنك عرفت ماذا تفعل قبل أن يحدث. أنت الآن حارس الجزيرة!'],
   zones:[[84,52,8],[56,38,8],[30,58,8],[42,72,5],[70,72,5],[76,60,5]],
   height(x,z,h){for(const v of VOL){const d=hyp(x-v[0],z-v[1]);if(d<20){const c=coneY(x,z,v);h=d<15?c:Math.round(c+(h-c)*sm((d-15)/5));}}return h;},
   stamp(){const y=gy();VOL.forEach((v,n)=>{for(let x=v[0]-15;x<=v[0]+15;x++)for(let z=v[1]-15;z<=v[1]+15;z++){const d=hyp(x-v[0],z-v[1]);if(d>15||!inb(x,1,z))continue;const g=coneY(x,z,v);for(let j=g+1;j<H;j++)put(x,j,z,AIR);if(n<2&&d<14){put(x,g,z,BASALT);put(x,g-1,z,BASALT);}else if(n===2){put(x,g,z,GRASS);if(rnd(x,z,71)<.25)put(x,g+1,z,rnd(x,z,72)<.3?FLOWER:TUFT);}}});
     const a=VOL[0],t=coneY(a[0],a[1],a);for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(hyp(i,k)<2.6&&i>-2)put(a[0]+i,t+1,a[1]+k,LAVA);put(a[0]-3,t+1,a[1],AIR);put(a[0]-3,t,a[1],BASALT);for(let k=-1;k<=1;k++)put(a[0]-2,t+1,a[1]+k,BASALT);
     const[hx,hz]=HOUSE;fill(hx-2,y+1,hz-2,hx+2,y+3,hz+2,(x,j,z)=>Math.abs(x-hx)===2&&Math.abs(z-hz)===2?WOOD:Math.abs(x-hx)===2||Math.abs(z-hz)===2?(j===y+2&&(x===hx||z===hz)?GLASS:PLANK):AIR);fill(hx-2,y+4,hz-2,hx+2,y+4,hz+2,BRICK);put(hx,y+1,hz+2,AIR);put(hx,y+2,hz+2,AIR);
     fill(PADQ[0]-3,y,PADQ[1]-3,PADQ[0]+3,y,PADQ[1]+3,BRICK);fill(PADQ[0]-3,y+1,PADQ[1]-3,PADQ[0]+3,H-1,PADQ[1]+3,AIR);
-    fill(55,coneY(56,87,VOL[2]),86,57,coneY(56,87,VOL[2]),87,PLANK);},
+    fill(55,coneY(56,87,VOL[2]),86,57,coneY(56,87,VOL[2]),87,PLANK);stampMoat();},
   init(){S.lf={};},
   draw(t){const a=VOL[0];for(let i=0;i<5;i++){const k=(t*.12+i*.2)%1;put3('cloud',place3(a[0]+.5+Math.sin(i*3+t*.2)*2*k,coneY(a[0],a[1],a)+2+k*10,a[1]+.5+k*3,t*.2+i,1+k*2.4),{tint:[.4,.38,.42],far:95});}if(Math.random()<.12)burst(a[0]+.5,coneY(a[0],a[1],a)+2.5,a[1]+.5,33,2,7,.18,{g:9});},
   quests:[
@@ -1474,7 +1478,7 @@ EPISODES.push({id:'sci-volcano',subject:'science 5-1',icon:'🔥',name:['Volcano
     target(){const n=NPC.find((n,i)=>!S.fo[i]);return n?[n.x-.5,0,n.z-.5]:[HILL[0],0,HILL[1]];},
     name:()=>L2('Take everyone to high ground!','خذ الجميع إلى مكان مرتفع!'),tip:()=>'🌊 '+Math.max(0,Math.ceil([170,130,100][band]-S.wt))+' · '+Object.keys(S.fo).length+'/3 · '+L2('then climb the south volcano','ثم اصعد بركان الجنوب'),
     text:()=>L2(`The quake was under the sea and a tsunami is coming! Three people are by the shore. Get close and they follow you to high ground.`,`كان الزلزال في قاع البحر والتسونامي قادم! ثلاثة أشخاص قرب الشاطئ. اقترب منهم ليتبعوك إلى مكان مرتفع.`),
-    tick(dt){if(S.dry)return;if(NPC[0].y===undefined)this.set();S.wt+=dt;NPC.forEach((n,i)=>{if(!S.fo[i]&&hyp(n.x-P.x,n.z-P.z)<3.4&&Math.abs(npcY(n)-P.y)<5){S.fo[i]=1;n.follow=true;chime([72,79]);say('🏃 '+Object.keys(S.fo).length+'/3',2.5);}});const T=[170,130,100][band],all=Object.keys(S.fo).length===3,k=S.wt-T;if(all&&k<-6&&P.y>SEA+11&&hyp(P.x-HILL[0],P.z-HILL[1])<9){S.wt=T-6;say(L2('Everyone is up! Look, here it comes...','صعد الجميع! انظر، ها هي قادمة...'),4);}if(S.wt<2)quake=1;waveY=k>-3?SEA+1+clamp((k+3)/9,0,1)*8:0;if(k>-3)tone(60,.2,{type:'sawtooth',v:.03,lp:200});
+    tick(dt){if(S.dry)return;if(NPC[0].y===undefined)this.set();S.wt+=dt;NPC.forEach((n,i)=>{if(!S.fo[i]&&hyp(n.x-P.x,n.z-P.z)<(owns(HORN)?9:3.4)&&Math.abs(npcY(n)-P.y)<(owns(HORN)?12:5)){S.fo[i]=1;n.follow=true;chime([72,79]);say('🏃 '+Object.keys(S.fo).length+'/3',2.5);}});const T=[170,130,100][band],all=Object.keys(S.fo).length===3,k=S.wt-T;if(all&&k<-6&&P.y>SEA+11&&hyp(P.x-HILL[0],P.z-HILL[1])<9){S.wt=T-6;say(L2('Everyone is up! Look, here it comes...','صعد الجميع! انظر، ها هي قادمة...'),4);}if(S.wt<2)quake=1;waveY=k>-3?SEA+1+clamp((k+3)/9,0,1)*8:0;if(k>-3)tone(60,.2,{type:'sawtooth',v:.03,lp:200});
       if(waveY&&P.y<waveY-.6||k>10&&!all){S.miss=(S.miss||0)+1;oops();smp('splash0',1);bring(MX,MX+3,beacon[1]+1.1);this.set();say(all?L2('The wave was faster! Go up earlier. Again!','كانت الموجة أسرع! اصعد أبكر. مرة أخرى!'):L2('Someone was left behind! Time turned back. Find all three first.','بقي أحدهم في الأسفل! عاد الوقت إلى الوراء. ابحث عن الثلاثة أولًا.'),7);}
       else if(k>8&&all){S.dry=1;waveY=0;NPC.forEach(n=>{n.follow=false;});say(L2('The wave passed far below us. Everyone is safe!','مرت الموجة بعيدًا تحتنا. الجميع بأمان!'),6);}},
     done(){waveY=0;setTimeout(()=>{if(ep===4&&q>4){const h=[[MX+.5,MX-2.5],[MX-4.5,MX+2.5],[MX+5.2,MX-1.6]];NPC.forEach((n,i)=>{[n.x,n.z]=h[i];n.y=undefined;});}},9000);fireworks(16);},
@@ -1736,7 +1740,7 @@ function hitFoe(m,dmg,push=1){
   if(m.hp<=0)fell(m);else if(m.k==='shade'&&push&&Math.random()<.35)blink(m);
 }
 function fell(m,quiet){
-  const i=foes.indexOf(m);if(i<0)return;foes.splice(i,1);burst(m.x,m.y+.7*m.s,m.z,16,m.boss?70:22,4,.17,{g:-1});if(quiet)return;kills++;tone(500,.3,{to:1100,v:.08,wet:1});P.hp=Math.min(10,P.hp+1);
+  const i=foes.indexOf(m);if(i<0)return;foes.splice(i,1);if(m.gd)guardDown(m);burst(m.x,m.y+.7*m.s,m.z,16,m.boss?70:22,4,.17,{g:-1});if(quiet)return;kills++;tone(500,.3,{to:1100,v:.08,wet:1});P.hp=Math.min(10,P.hp+1);
   if(m.split>0){for(const s of[-1,1])foe(m.k,m.x+s*.7,m.y+.4,m.z+s*.4,{boss:m.boss,s:m.s*(m.boss?.68:.55),hp:Math.max(2,Math.round(m.max*.38)),split:m.split-1,vy:6,ag:6,raid:m.raid,bt:3+s,tiny:!m.boss});if(m.boss)say(L2('It split into two copies!','انقسم إلى نسختين متطابقتين!'),3);return;}
   if(!m.boss){const l=FOE[m.k].loot;if(!m.tiny&&(m.k==='cage'||Math.random()<.6))drops.push({x:m.x,y:m.y+.6,z:m.z,vy:5,item:l[Math.random()*l.length|0],n:1,t:0});if(m.k==='cage')say(L2('The cage is broken. No more monsters will come out of it!','انكسر القفص، ولن تخرج منه وحوش بعد الآن!'),4);}
   else if(!foes.some(f=>f.boss))bossDown(m);
@@ -1746,7 +1750,7 @@ function bossDown(m){S.won=1;S.bossOn=0;S.ba=null;foes=[];shots=[];P.hp=10;shake
   const b=plan5().boss;if(b)sticker('boss'+ep,'🏆',L2(...b.name));setTimeout(()=>{if(playing)say(L2('Victory! Your sword now hits twice as hard on this island.','انتصرت! ضربة سيفك صارت أقوى بمرتين في هذه الجزيرة.'),5);},2500);store();}
 function foeBlast(x,y,z){for(const m of[...foes])if(hyp(m.x-x,m.y-y,m.z-z)<5.5+m.s)hitFoe(m,m.boss?12:20,1);}
 /* being hit makes you drop what you carry; it goes back to where it was */
-function ouch(n,m){if(P.hurt>0||peaceful)return;hurt(n,m.x,m.z);P.hurt=Math.max(P.hurt,by([2.2,1.4,1]));S.rest=0;if(S.hold&&band){S.hold=null;say(L2('It fell out of your hands! Go and get it again.','سقط من يدك! ارجع وخذه من جديد.'),3);}if(m.k&&FOE[m.k].toss){P.vy=12;P.air=-3;}}
+function ouch(n,m){if(P.hurt>0||peaceful)return;const hot=m.k&&FOE[m.k]&&FOE[m.k].hot;if(owns(FBOOT)&&m.k&&!m.foe&&hot||owns(SHIELD)&&m.k&&(!m.foe||(S.blk=!S.blk))){P.hurt=.6;tone(900,.15,{to:500,type:'triangle',v:.12});burst(P.x,P.y+1.2,P.z,10,8,4,.1);return;}hurt(n,m.x,m.z);P.hurt=Math.max(P.hurt,by([2.2,1.4,1]));S.rest=0;if(S.hold&&band){S.hold=null;say(L2('It fell out of your hands! Go and get it again.','سقط من يدك! ارجع وخذه من جديد.'),3);}if(m.k&&FOE[m.k].toss){P.vy=12;P.air=-3;}}
 
 /* the hisser's blast: breaks what the player built, and wild ground, but not the quest places */
 function boom(m){
@@ -1778,9 +1782,10 @@ function raids(dt){
 }
 function bossTick(dt){
   const k=cur(),b=plan5().boss;if(!b||!k.bossTime())return;
+  if(moatStage()){moatTick(dt);return;}
   if(!S.ba){const p=spotNear(P.x,P.z,5)||[P.x,P.y,P.z];S.ba=p;burst(p[0],p[1]+.6,p[2],3,40,6,.2);smp('stoneB',1,{r:.6,wet:1});shake=.5;store();say(L2('An old altar rose from the ground. Light it when you are ready to fight!','ارتفع مذبح قديم من الأرض. أشعله عندما تكون مستعدًا للقتال!'),7);}
   if(!S.bossOn)return;if(S.bw>0){S.bw-=dt;return;}
-  if(!foes.some(f=>f.boss)){const hp=by([60,130,220]);foe(b.k,S.ba[0],S.ba[1]+3,S.ba[2],{boss:1,s:b.s,gun:b.shoot,hp:b.k==='cube'?Math.round(hp*.5):hp,split:b.k==='cube'?by([1,1,2]):0,bt:4,st:'walk'});smp('boom',.8,{wet:1});say('👑 '+L2(...b.name)+'! '+L2(...b.hit),7);}
+  if(!foes.some(f=>f.boss)){const hp=Math.round(by([60,130,220])*(S.mo?.65:1)),at=S.bp||[S.ba[0],S.ba[1]+3,S.ba[2]];S.bp=null;foe(b.k,at[0],at[1],at[2],{boss:1,s:b.s,gun:b.shoot,hp:b.k==='cube'?Math.round(hp*.5):hp,split:b.k==='cube'?by([1,1,2]):0,bt:4,st:'walk'});smp('boom',.8,{wet:1});say('👑 '+L2(...b.name)+'! '+L2(...b.hit),7);}
 }
 
 /* ---------- how they move ---------- */
@@ -1795,20 +1800,20 @@ function foeTick(dt){
   const F=fwd();let stare=null;for(const m of foes)if(m.k==='shade'&&m.mad<=0){const dx=m.x-P.x,dy=m.y+2.4-eyeY(),dz=m.z-P.z,l=hyp(dx,dy,dz)||1;if(l<20&&(dx*F[0]+dy*F[1]+dz*F[2])/l>1-.35/(l*l)-.0006&&sight(m.x,m.y+2.4,m.z))stare=m;}
   if(stare){if((stareT+=dt)>by([9,1,.7])){stare.mad=20;stareT=0;teach('shade');tone(700,.8,{to:180,type:'sawtooth',v:.12,lp:1500,wet:1});}}else stareT=0;
   for(const m of[...foes]){
-    if(!foes.includes(m))continue;const K=FOE[m.k],dx=P.x-m.x,dz=P.z-m.z,d=hyp(dx,dz)||1,hh=K.h*m.s,fx=Math.floor(m.x),fy=Math.floor(m.y+.2),fz=Math.floor(m.z),at=get(fx,fy,fz);
+    if(!foes.includes(m))continue;if(m.ice>0){m.ice-=dt;m.flash-=dt;continue;}const K=FOE[m.k],dx=P.x-m.x,dz=P.z-m.z,d=hyp(dx,dz)||1,hh=K.h*m.s,fx=Math.floor(m.x),fy=Math.floor(m.y+.2),fz=Math.floor(m.z),at=get(fx,fy,fz);
     m.t+=dt;m.flash-=dt;m.mad-=dt;m.ag-=dt;if(m.nap>0)m.nap-=dt;m.kx*=Math.exp(-dt*5);m.kz*=Math.exp(-dt*5);if(m.dizzy>0)m.dizzy-=dt;else if(m.st==='dizzy'){m.st='walk';m.bt=by([6,4.5,3.6]);}
     /* a cage only makes monsters while the player is near */
     if(m.k==='cage'){m.y-=solid(get(fx,Math.floor(m.y-.05),fz))?0:dt*4;if(d<13&&(m.ct-=dt)<0){m.ct=by([10,6.5,5]);if(count(f=>f.cage===m.id)<by([1,2,3]))for(let i=0;i<12;i++){const a=Math.random()*6.283,x=m.x+Math.cos(a)*1.8,z=m.z+Math.sin(a)*1.8;if(hits(x,m.y+.1,z,.3,1.7))continue;foe(m.mk,x,m.y+.1,z,{cage:m.id,ag:9});burst(x,m.y+.6,z,33,14,3,.12,{g:-2});tone(160,.3,{to:320,v:.1,type:'square',lp:700});break;}}if(Math.random()<dt*5)burst(m.x,m.y+.5,m.z,33,1,1,.09,{g:-1});if(d>40)foes.splice(foes.indexOf(m),1);continue;}
     /* does it want to fight, and can it see the player? */
     if((m.lk=(m.lk||0)-dt)<0){m.lk=.35;m.sees=!P.fly&&(d<K.see||m.mad>0&&d<24)&&Math.abs(P.y-m.y)<10&&sight(m.x,m.y+hh*.85,m.z);}
-    const cross=m.boss||(K.calm?m.mad>0:K.day&&bright(m)?m.mad>0:true);
+    const cross=m.boss||(K.calm?m.mad>0:K.day&&bright(m)&&!m.hm?m.mad>0:true);
     if(cross&&m.sees){if(m.ag<=0&&!m.boss)teach(m.k);m.ag=6;}else if(!cross)m.ag=0;
     if(m.raid&&cross&&d<26&&!K.breaks)m.ag=Math.max(m.ag,1);const chase=m.boss||m.ag>0;
     /* the sun, rain and lava */
-    if(!m.boss){if(K.burn&&sunny(m)){m.fire=1;m.hp-=dt*m.max/4.5;if(Math.random()<dt*12)burst(m.x,m.y+hh*.6,m.z,33,1,1.5,.12,{g:-3});if(m.hp<=0){fell(m,1);continue;}}else m.fire=0;
+    if(!m.boss){if(K.burn&&sunny(m)&&!m.hm){m.fire=1;m.hp-=dt*m.max/4.5;if(Math.random()<dt*12)burst(m.x,m.y+hh*.6,m.z,33,1,1.5,.12,{g:-3});if(m.hp<=0){fell(m,1);continue;}}else m.fire=0;
       if(m.k==='shade'&&(at===WATER||wx.rain&&skyAt(fx,fy+2,fz)===1)&&(m.wet=(m.wet||0)-dt)<0){m.wet=1.2;m.hp-=2;m.flash=.16;if(m.hp<=0){fell(m,1);continue;}blink(m);}
       if(at===LAVA&&!K.hot){m.hp-=dt*5;if(m.hp<=0){fell(m,1);continue;}}
-      if(d>46||!chase&&!m.raid&&(d>28&&Math.random()<dt*.12||m.k==='stinger'&&(daylight<.35||wx.rain)&&Math.random()<dt*.4||K.dark&&!K.burn&&daylight>.5&&!stormy()&&skyAt(fx,fy+1,fz)===1&&d>16&&Math.random()<dt*.06)){foes.splice(foes.indexOf(m),1);continue;}}
+      if(d>46||!chase&&!m.raid&&!m.gd&&(d>28&&Math.random()<dt*.12||m.k==='stinger'&&(daylight<.35||wx.rain)&&Math.random()<dt*.4||K.dark&&!K.burn&&daylight>.5&&!stormy()&&skyAt(fx,fy+1,fz)===1&&d>16&&Math.random()<dt*.06)){foes.splice(foes.indexOf(m),1);continue;}}
     let sp=K.sp*by([.75,1,1.12])*(m.boss?.85:1),target=null,gx=P.x,gz=P.z,gY=P.y;
     /* zombies: something soft to break. Natural ones only when no player is in sight */
     if(K.breaks&&!m.boss&&m.mad<=0){if(m.bk&&(!soft(get(m.bk.x,m.bk.y,m.bk.z))||hyp(m.bk.x+.5-m.x,m.bk.z+.5-m.z)>2.6))m.bk=null;
@@ -1864,7 +1869,7 @@ const onlyAir=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y+.1),Z=Math.floor(z)
 function dangerTick(dt){
   if(!danger()||!cur()){if(foes.length)foes=[];if(shots.length)shots=[];return;}
   /* rest for a while and your hearts come back */
-  if(P.hurt>0)S.rest=0;else if((S.rest=(S.rest||0)+dt)>7&&P.hp<10){S.rest=5;P.hp++;hud();}
+  if(P.hurt>0)S.rest=0;else if((S.rest=(S.rest||0)+dt)>(owns(HHEART)?2.5:7)&&P.hp<10){S.rest=owns(HHEART)?1.6:5;P.hp++;hud();}
   if(qs===1){raids(dt);bossTick(dt);}nature(dt);foeTick(dt);
 }
 function dangerDead(){shots=[];foes=foes.filter(f=>f.raid||f.boss);for(const f of foes){f.ag=0;f.st=f.boss?'walk':undefined;f.bt=5;}P.hurt=3;S.hold=null;}
@@ -1880,7 +1885,7 @@ function dangerDraw(t){
       :m.k==='stinger'?{armL:[0,0,Math.sin(m.t*50)*.6],armR:[0,0,-Math.sin(m.t*50)*.6]}
       :K.kids?{armL:[T?-2.7:L*.6,0,0],armR:[T?-2.7:-L*.6,0,0],legL:[-L*.6,0,0],legR:[L*.6,0,0],head:[nod,0,0]}:{};
     const blink2=m.fz>0&&Math.sin(m.fz*m.fz*22)>0;
-    put3(m.k,place3(m.x,m.y,m.z,m.k==='cage'?0:m.a+Math.PI+(D?Math.sin(t*3)*.4:0),s,sy),{tint:blink2?[3,3,3]:m.k==='stinger'&&m.mad>0?[1.3,.6,.5]:undefined,flash:m.flash>0?.6:0,pose,r:3+m.s,far:60});
+    put3(m.k,place3(m.x,m.y,m.z,m.k==='cage'?0:m.a+Math.PI+(D?Math.sin(t*3)*.4:0),s,sy),{tint:m.ice>0?[.5,.85,1.6]:blink2?[3,3,3]:m.k==='stinger'&&m.mad>0?[1.3,.6,.5]:undefined,flash:m.flash>0?.6:0,pose,r:3+m.s,far:60});
     if(m.k==='cage')put3(m.mk,place3(m.x,m.y+.22,m.z,t*4,.3),{});
     if(m.fire)put3('flame',place3(m.x,m.y+hh2(m)*.45,m.z,t*5,1.1));
     if(m.boss&&m.k==='cube')put3('crown',place3(m.x,m.y+.87*sy,m.z,m.a+Math.PI,s*.8));
@@ -1893,6 +1898,197 @@ function dangerHud(){const e=$('boss'),b=foes.filter(f=>f.boss),on=danger()&&b.l
 
 /* ---------- the monster book in the menu: where, when and how, for this island ---------- */
 function mobBook(){const b=$('mobs');b.innerHTML='';b.dir=lang==='ar'?'rtl':'ltr';for(const k of HERE[ep]||[]){const f=FOE[k],r=document.createElement('div'),i=document.createElement('img'),x=document.createElement('p'),n=document.createElement('b'),w=document.createElement('span'),h=document.createElement('span');i.src=MOBPX[k]();i.alt='';n.textContent=L2(...f.name);w.textContent='📍 '+L2(...f.when);h.textContent='⚔️ '+L2(...f.how);x.append(n,w,h);r.append(i,x);b.append(r);}}
+
+/* ---------- rare finds, closed places and the notebook ----------
+   Every finished mission gives one rare find with a real power. The next place is closed until that find is used there.
+   FINDS: id -> [icon, name, what it does, active seconds between uses (0 = always on), power bit]. LOCKS: quest id -> how its place is closed. */
+const HAT=140,SBOOT=141,HHEART=142,WHIST=143,SHIELD=144,WINGS=145,SPRING=146,CLOCKR=147,HONEY=148,PETALR=149,HAMMER=150,RING=151,QHAM=152,FBOOT=153,WPEARL=154,HORN=156,STAFF=157,CHISEL=158,CLOAK=159,SEEDS=160,CROWN=161;
+const FINDS={
+  [HAT]:['👒',['Farmer\'s hat','قبعة المزارع'],['Opens farmers-only places. Plants grow twice as fast and trees drop more apples.','تفتح أماكن المزارعين. النباتات تنمو أسرع بمرتين والأشجار تعطي تفاحًا أكثر.'],0],
+  [SBOOT]:['🥾',['Slime boots','حذاء السلايم'],['You jump over tall walls!','تقفز به فوق الجدران العالية!'],0],
+  [HHEART]:['💚',['Hydra heart','قلب الهيدرا'],['Your hearts grow back very fast, and sleepy fog cannot stop you.','قلوبك تعود بسرعة كبيرة، والضباب السام لا يوقفك.'],0],
+  [WHIST]:['📯',['Hopper horn','بوق النطّاطات'],['Use it: invisible hoppers run over every monster near you!','استخدمه: يهجم القطيع على كل الوحوش القريبة منك!'],12],
+  [SHIELD]:['🛡️',['Hero\'s shield','درع البطل'],['Stops all arrows and fire, and every second hit.','يصدّ كل السهام والنار، ويصدّ ضربة من كل ضربتين.'],0],
+  [WINGS]:['🦋',['Butterfly wings','أجنحة الفراشة'],['Hold jump while falling to glide.','استمر بالضغط على القفز أثناء السقوط لتطير بهدوء.'],0,3],
+  [SPRING]:['🦗',['Locust legs','أرجل الجرادة'],['Press jump again in mid-air for a second jump.','اضغط القفز مرة ثانية في الهواء لتقفز قفزة أخرى.'],0,1],
+  [CLOCKR]:['⏳',['Life clock','ساعة الحياة'],['Use it: every monster freezes in time for 6 seconds!','استخدمها: يتجمد الوقت لكل الوحوش 6 ثوانٍ!'],18],
+  [HONEY]:['🍯',['Bee honey','عسل النحل'],['A bee friend follows you and stings monsters.','نحلة صديقة ترافقك وتلسع الوحوش.'],0],
+  [PETALR]:['🌸',['Life petal','بتلة الحياة'],['Use it: all your hearts come back and withered things bloom.','استخدمها: تعود كل قلوبك ويزهر كل ما ذبل.'],25],
+  [HAMMER]:['🔨',['Core hammer','مطرقة اللب'],['You dig twice as fast and can smash giant rocks.','تحفر أسرع بمرتين وتحطم الصخور العملاقة.'],0,2],
+  [RING]:['🪐',['Gravity ring','خاتم الجاذبية'],['You are lighter: you jump over tall walls!','يجعلك أخف وزنًا: تقفز فوق الجدران العالية!'],0],
+  [QHAM]:['💥',['Plate fist','قبضة الصفائح'],['Use it: the ground shakes and every monster near you gets hurt and dizzy!','استخدمها: تهتز الأرض فيتأذى كل وحش قريب ويدوخ!'],10],
+  [FBOOT]:['👢',['Lava boots','حذاء اللابة'],['Lava and fire do not hurt you.','اللابة والنار لا تؤذيانك.'],0],
+  [WPEARL]:['💧',['Endless water pearl','لؤلؤة الماء'],['Use it: pours water wherever you look, and never runs out!','استخدمها: تصب الماء حيث تنظر ولا تنتهي أبدًا!'],.3],
+  [HORN]:['📣',['Rescue horn','بوق الإنقاذ'],['You run faster, and people hear you from far away.','تركض أسرع، ويسمعك الناس من بعيد.'],0],
+  [STAFF]:['❄️',['Frost staff','عصا الصقيع'],['Use it: freezes every monster near you and puts out fire!','استخدمها: تجمّد كل وحش قريب وتطفئ النار!'],10],
+  [CHISEL]:['⚒️',['Rock chisel','إزميل الصخر'],['You dig twice as fast and can split giant rocks.','تحفر أسرع بمرتين وتشق الصخور العملاقة.'],0,2],
+  [CLOAK]:['🌪️',['Wind cloak','عباءة الريح'],['Hold jump while falling: the wind carries you.','استمر بالضغط على القفز أثناء السقوط فتحملك الريح.'],0,3],
+  [SEEDS]:['🌰',['Wall seeds','بذور الجدار'],['Use it: a stone wall grows in front of you at once!','استخدمها: ينبت أمامك جدار حجري في لحظة!'],2],
+  [CROWN]:['👑',['Island crown','تاج الجزيرة'],['You rule this island: your sword hits twice as hard.','أنت بطل هذه الجزيرة: ضربة سيفك أقوى بمرتين.'],0,4]};
+for(const id in FINDS){const f=FINDS[id];ITEMS[id]=['find'+id,f[1][0],f[1][1],f[0]];}
+/* the find each mission gives */
+const PRIZE={cuttings:HAT,slimes:SBOOT,hydra:HHEART,breed:WHIST,shield:SHIELD,parents:CROWN, butterfly:WINGS,locust:SPRING,wheel:CLOCKR,nests:HONEY,flower:PETALR,pollen:CROWN,
+  core:HAMMER,globe:RING,plates:QHAM,spheres:CROWN, volc:FBOOT,lava:WPEARL,quake:SHIELD,drill:HORN,tsunami:CROWN, gates:STAFF,kinds:CHISEL,erosion:CLOAK,soil:SEEDS,farm:CROWN};
+const isFind=id=>!!FINDS[id],active=id=>isFind(id)&&FINDS[id][3]>0,owns=id=>ep>0&&have(id)>0;
+/* kind: show (press at the sign), jump (get over the wall), walk (only the find lets you through), use (use the find there), seal (break the seals), guard (beat the guards), lift (a wind throws you over) */
+const LOCKS={
+  slimes:{kind:'show',x:81,z:50,r:9,look:'wood',sign:['Farmers only!','للمزارعين فقط!'],how:['Show your farmer\'s hat at the sign','أظهر قبعة المزارع عند اللافتة']},
+  hydra:{kind:'jump',x:34,z:36,r:9,look:'hedge',sign:['The high hedge','السياج العالي'],how:['Jump over the hedge with your slime boots','اقفز فوق السياج بحذاء السلايم']},
+  breed:{kind:'walk',x:56,z:80,r:9,look:'fog',sign:['Poison fog!','ضباب سام!'],how:['Walk through. The hydra heart protects you','امشِ داخل الضباب، قلب الهيدرا يحميك']},
+  shield:{kind:'use',x:68,z:64,r:6,look:'wood',sign:['Opens only to the horn','لا يفتح إلا لصوت البوق'],how:['Blow the hopper horn here','انفخ في بوق النطّاطات هنا']},
+  parents:{kind:'guard',x:82,z:73,r:10,look:'rock',foes:['skeleton','zombie','skeleton'],sign:['Archers guard this place','الرماة يحرسون هذا المكان'],how:['Beat the guards. Your shield stops their arrows','اهزم الحراس، ودرعك يصد سهامهم']},
+  locust:{kind:'lift',x:82,z:56,r:8,look:'hedge',sign:['No door here','لا يوجد باب هنا'],how:['Stand in the wind and glide over the wall','قف في تيار الهواء وطر فوق السياج']},
+  wheel:{kind:'jump',x:34,z:37,r:10.5,look:'rock',sign:['The high wall','الجدار العالي'],how:['Jump twice to get over','اقفز قفزتين لتعبر فوقه']},
+  nests:{kind:'use',x:56,z:81,r:9.5,look:'hedge',sign:['Plants that close too fast','أغصان تُغلق بسرعة'],how:['Use the life clock to stop them','استخدم ساعة الحياة لتوقفها']},
+  flower:{kind:'guard',x:82,z:82,r:8,look:'hedge',foes:['spider','spider','spider'],sign:['The spiders\' garden','حديقة العناكب'],how:['Beat the spiders. Your bee helps you','اهزم العناكب، ونحلتك تساعدك']},
+  pollen:{kind:'use',late:1,x:30,z:78,r:7,look:'hedge',sign:['Withered thorns','أشواك ذابلة'],how:['Use the life petal to make them bloom','استخدم بتلة الحياة لتزهر']},
+  globe:{kind:'seal',x:82,z:56,r:8,look:'rock',foe:'zombie',sign:['Giant rocks','صخور عملاقة'],seal:['Smash it!','حطّمها!'],how:['Smash the cracked rocks with your hammer','حطّم الصخور المتشققة بمطرقتك']},
+  plates:{kind:'jump',x:56,z:82,r:14.5,look:'rock',sign:['The great wall','السور العظيم'],how:['The gravity ring makes you light. Jump over!','خاتم الجاذبية يجعلك خفيفًا. اقفز فوق السور!']},
+  spheres:{kind:'guard',x:32,z:50,r:9.5,look:'rock',foes:['magma','magma','zombie'],sign:['Guards of the spheres','حراس الأغلفة'],how:['Shake the ground under the guards with your fist','هزّ الأرض تحت الحراس بقبضة الصفائح']},
+  lava:{kind:'walk',x:84,z:52,r:8.5,look:'fire',sign:['Ring of fire!','حلقة من نار!'],how:['Walk through. Your lava boots protect you','امشِ داخل النار، حذاء اللابة يحميك']},
+  quake:{kind:'seal',x:30,z:58,r:7,look:'fire',foe:'zombie',sign:['The fire never goes out','نار لا تنطفئ'],seal:['Put it out!','أطفئها!'],how:['Put out the fires with the water pearl','أطفئ النيران بلؤلؤة الماء']},
+  drill:{kind:'guard',x:63,z:58,r:4.5,look:'rock',foes:['zombie','skeleton','zombie'],sign:['Thieves took the signs','لصوص أخذوا اللافتات'],how:['Beat them. Your shield stops arrows','اهزمهم، ودرعك يصد السهام']},
+  kinds:{kind:'use',x:56,z:41,r:6,look:'fire',sign:['Desert fire','نار الصحراء'],how:['Freeze the fire with the frost staff','جمّد النار بعصا الصقيع']},
+  erosion:{kind:'seal',x:86,z:40,r:8.5,look:'rock',foe:'husk',sign:['Rocks block the way','صخور تسد الطريق'],seal:['Split it!','شقّها!'],how:['Split the cracked rocks with your chisel','شقّ الصخور المتشققة بالإزميل']},
+  soil:{kind:'lift',x:30,z:51,r:10,look:'rock',sign:['No door here','لا يوجد باب هنا'],how:['Stand in the wind, your cloak carries you over','قف في تيار الهواء فتحملك عباءة الريح']},
+  farm:{kind:'guard',x:56,z:84,r:11.5,look:'wood',foes:['husk','zombie','husk'],sign:['Monsters took the farm','الوحوش احتلت المزرعة'],how:['Win the farm back. Grow walls to hide behind','استرجع المزرعة، وأنبت جدرانًا تحتمي بها']}};
+const lockIdx=id=>QUESTS.findIndex(k=>k.id===id),opens=i=>i>0?PRIZE[QUESTS[i-1].id]:0;
+const isShut=(k,i)=>{const l=LOCKS[k.id];return!!l&&i>=q&&!(S.gt&&S.gt[k.id])&&!(l.late&&i>q);};
+const shut=()=>ep>0&&qs===1&&!!cur()&&isShut(cur(),q);
+const isClosed=()=>ep?QUESTS.map((k,i)=>isShut(k,i)?{l:LOCKS[k.id],k,i}:null).filter(v=>v):[];
+/* the place of a lock: its sign stands on the side of the village */
+const bare=(x,z)=>{let y=H-1;x=clamp(x,0,W-1)|0;z=clamp(z,0,D-1)|0;while(y>0){const b=get(x,y,z);if(solid(b)&&![LEAF,BLOSSOM,WOOD].includes(b))break;y--;}return Math.max(y,SEA)+1;};
+let RINGS={},ringEp='';
+function ringOf(l,id){const key=ep+'/'+seed;if(ringEp!==key){RINGS={};ringEp=key;}if(RINGS[id])return RINGS[id];const n=Math.round(l.r*5.6),a0=Math.atan2(MX-l.z,MX-l.x),p=[];for(let i=0;i<n;i++){const a=a0+i/n*6.283,x=l.x+.5+Math.cos(a)*l.r,z=l.z+.5+Math.sin(a)*l.r;p.push([x,bare(x,z),z,Math.atan2(-Math.cos(a),-Math.sin(a)),i]);}
+  const at=(a,r)=>{const x=l.x+.5+Math.cos(a0+a)*r,z=l.z+.5+Math.sin(a0+a)*r;return[x,bare(x,z),z];};return RINGS[id]={p,a0,at,sign:at(0,l.r+1.3)};}
+const nearPost=(R,l)=>{const a=Math.atan2(P.z-l.z-.5,P.x-l.x-.5)-R.a0,n=R.p.length;return R.p[((Math.round(a/6.283*n)%n)+n)%n];};
+function openLock(k){if(S.gt&&S.gt[k.id])return;S.gt=S.gt||{};S.gt[k.id]=1;const l=LOCKS[k.id],R=ringOf(l,k.id);for(const p of R.p)if(p[4]%2===0)burst(p[0],p[1]+1,p[2],{wood:8,hedge:7,rock:3,fog:16,fire:16}[l.look],3,5,.2);smp('latch',.9);smp('boom',.35,{wet:1});chime([67,72,79,84]);foes=foes.filter(f=>!f.gd);
+  if(k===cur()){idleT=0;lastN=k.count();if(k.id==='drill')say(L2('You got the signs back!','استرجعت اللافتات!'),3);briefQuest();findGhosts();}store();hud();}
+const needMsg=o=>{const f=opens(o.i);return'🔒 '+L2(...o.l.sign)+' '+L2('You need: ','تحتاج إلى: ')+FINDS[f][0]+' '+L2(...FINDS[f][1])+L2(' (mission '+o.i+')',' (جائزة المهمة '+o.i+')');};
+const sealN=()=>by([2,3,4]),guardN=()=>by([1,2,3]);
+function lockSpots(k){const l=LOCKS[k.id],R=ringOf(l,k.id),[x,y,z]=R.sign,f=opens(q),b={x,y,z,h:1.9,r:3.4,far:34,label:L2(...l.sign)};
+  if(l.kind==='show'||l.kind==='guard'&&!danger())return[{...b,icon:FINDS[f][0],go:()=>openLock(k)}];
+  if(l.kind==='use')return[{...b,icon:FINDS[f][0],go:()=>{equip(f);useFind(f);}}];
+  if(l.kind==='lift'){const p=R.at(0,l.r+2.6);return[{...b,go:undefined,x:p[0],y:p[1],z:p[2],h:2.6,label:L2('🌬️ Wind: step in','🌬️ تيار هواء: ادخل')}];}
+  if(l.kind==='seal'){S.sl2=S.sl2||{};const d=S.sl2[k.id]=S.sl2[k.id]||{},o=[];for(let i=0;i<sealN();i++)if(!d[i]){const p=R.at((i-(sealN()-1)/2)*3.6/l.r,l.r+.6);o.push({x:p[0],y:p[1],z:p[2],h:2.7,r:3,far:30,label:FINDS[f][0]+' '+L2(...l.seal),icon:FINDS[f][0],go:()=>{d[i]=1;swing=1;shake=.6;burst(p[0],p[1]+1,p[2],l.look==='fire'?16:3,34,7,.25);smp(l.look==='fire'?'splash0':'stoneB',1);if(l.look==='fire')hiss(.7,{f:3000,to:500,v:.3});
+      if(danger()&&band&&i%2===0){const s=spotNear(p[0],p[2],5);if(s)foe(l.foe,s[0],s[1],s[2],{hm:1,ag:9});}if(Object.keys(d).length>=sealN())openLock(k);else store();}});}return o;}
+  return[b];}
+/* the signs of places that are not open yet */
+const shutSpots=()=>isClosed().filter(o=>!(o.i===q&&qs===1)).map(o=>{const[x,y,z]=ringOf(o.l,o.k.id).sign;return{x,y,z,h:1.9,r:2.6,far:18,label:'🔒 '+L2(...o.l.sign),icon:'🔒',go:()=>say(needMsg(o),5)};});
+/* while its place is closed, the mission is: get in */
+for(const e of EPISODES)if(e.subject)for(const k of e.quests){const l=LOCKS[k.id];k.title=k.name;if(!l)continue;const{name,tip,target,spots,text}=k,on=()=>shut()&&cur()===k;
+  k.title=()=>name.call(k);k.name=()=>on()?L2(...l.sign):name.call(k);k.tip=()=>on()?FINDS[opens(q)][0]+' '+L2(...l.how):tip?tip.call(k):'';
+  k.text=n=>on()?FINDS[opens(q)][0]+' '+L2(...l.how)+'.':text.call(k,n);
+  k.target=()=>{if(!on())return target?target.call(k):null;const s=lockSpots(k),g=l.kind==='guard'&&foes.find(f=>f.gd);const p=g||s[0];return p?[p.x-.5,0,p.z-.5]:null;};k.spots=()=>on()?lockSpots(k):spots?spots.call(k):[];}
+
+/* ---------- walls that stop you, guards, the wind, the bee ---------- */
+let lockMsg=0,liftT=0,beeT=2,findCd={},cdShown='';
+function gateTick(dt){
+  lockMsg-=dt;liftT-=dt;for(const id in findCd)if(findCd[id]>0)findCd[id]-=dt;
+  const cs=HOT.map(b=>active(b)&&findCd[b]>.4?Math.ceil(findCd[b]):0).join();if(cs!==cdShown){cdShown=cs;drawBar();}
+  for(const o of isClosed()){const{l,k,i}=o,dx=P.x-l.x-.5,dz=P.z-l.z-.5,d=hyp(dx,dz)||.01,mine=i===q&&owns(opens(i));if(P.y<gy()-8)continue;
+    const R=ringOf(l,k.id);
+    if(l.kind==='lift'&&mine&&qs===1){const p=R.at(0,l.r+2.6);if(hyp(P.x-p[0],P.z-p[2])<1.3&&P.y<p[1]+2&&liftT<0){liftT=1.2;P.vy=17;P.air=-9;P.jumps=0;tone(300,.7,{to:900,v:.12,wet:1});hiss(.8,{f:700,to:2200,v:.2});say(L2('Fly over the wall! Hold jump to glide.','طر فوق السياج! استمر بالضغط على القفز.'),3);}if(Math.random()<dt*25)burst(p[0],p[1],p[2],13,1,1.5,.1,{g:-9});}
+    if(l.kind==='guard'&&mine&&qs===1&&danger()&&d<l.r+13){const done=(S.gk&&S.gk[k.id])||0,al=count(f=>f.gd===k.id);if(done+al<guardN()){const s=R.sign,p=spotNear(s[0],s[2],3.5)||s;let kd=l.foes[(done+al)%l.foes.length];if(!band&&YOUNG.includes(kd))kd='zombie';foe(kd,p[0],p[1],p[2],{gd:k.id,hm:1});burst(p[0],p[1]+.6,p[2],2,12,3,.16);}}
+    /* guards fight in front of their place, never from inside it where nobody can reach them */if(l.kind==='guard')for(const m of foes)if(m.gd){m.idle=m.flash>0?0:(m.idle||0)+dt;if(m.idle>20){m.idle=0;const s=spotNear(R.sign[0],R.sign[2],2)||R.sign;m.x=s[0];m.y=s[1];m.z=s[2];burst(m.x,m.y+.6,m.z,2,12,3,.16);}const a=m.x-l.x-.5,b=m.z-l.z-.5,e=hyp(a,b)||.01;if(e<l.r+.8){m.x=l.x+.5+a/e*(l.r+.8);m.z=l.z+.5+b/e*(l.r+.8);const y=bare(m.x,m.z);if(m.y<y-.1&&m.y>y-4)m.y=y+.02;}}
+    if(d>=l.r)continue;const up=P.y-nearPost(R,l)[1];
+    if(mine&&(l.kind==='walk'||(l.kind==='jump'||l.kind==='lift')&&up>1.75)){if(qs===0){if(l.kind!=='walk')continue;}else{openLock(k);continue;}}
+    /* pushed back to the outside */const nx=l.x+.5+dx/d*(l.r+.05),nz=l.z+.5+dz/d*(l.r+.05);if(d<l.r-1.5||!hits(nx,P.y,nz)){P.x=nx;P.z=nz;}else{P.x=nx;P.z=nz;}P.x=clamp(P.x,1,W-1);P.z=clamp(P.z,1,D-1);free3();const vn=(P.vx*dx+P.vz*dz)/d;if(vn<0){P.vx-=vn*dx/d;P.vz-=vn*dz/d;}
+    if(lockMsg<0){lockMsg=3.5;oops();say(i===q&&qs===1?L2(...l.sign)+' '+k.tip():needMsg(o),4);}}
+  if(owns(HONEY)&&(beeT-=dt)<0){beeT=.5;let b=null,bd=9;for(const m of foes){const d=hyp(m.x-P.x,m.z-P.z);if((m.ag>0||m.gd||m.boss)&&m.k!=='cage'&&d<bd){bd=d;b=m;}}if(b){beeT=2.4;hitFoe(b,1,.3);tone(420,.25,{type:'sawtooth',to:300,v:.05});beeAt=[b.x,b.y+1,b.z,.5];}}
+  if(beeAt)if((beeAt[3]-=dt)<0)beeAt=null;
+}
+let beeAt=null;
+function guardDown(m){S.gk=S.gk||{};const n=S.gk[m.gd]=(S.gk[m.gd]||0)+1,k=cur();if(n>=guardN()&&k&&k.id===m.gd)openLock(k);else say(L2('Guards left: ','الحراس الباقون: ')+(guardN()-n),2.5);}
+function drawLocks(t){
+  for(const o of isClosed()){const{l,k}=o;if(l.look==='fog'||l.look==='fire')for(const p of ringOf(l,k.id).p){if(p[4]%2)continue;if(l.look==='fog')put3('cloud',place3(p[0],p[1]+.3+Math.sin(t+p[4])*.25,p[2],p[4],1.7),{tint:[.55,.3,.65],far:44});else put3('flame',place3(p[0],p[1]-.05,p[2],t*2+p[4],2+Math.sin(t*6+p[4])*.25),{far:44});}}
+  if(owns(HONEY)){const a=t*1.7,b=beeAt;put3('bee',b?place3(b[0],b[1],b[2],t*8,1):place3(P.x+Math.cos(a)*1.6,P.y+1.9+Math.sin(t*3)*.2,P.z+Math.sin(a)*1.6,-a,.9),{pose:{armL:[0,0,Math.sin(t*50)*.6],armR:[0,0,-Math.sin(t*50)*.6]}});}
+}
+function lockBoxes(A,t){
+  for(const o of isClosed()){const{l,k}=o,R=ringOf(l,k.id),F=fwd();if(hyp(l.x-P.x,l.z-P.z)>l.r+40)continue;
+    for(const[x,y,z,a,i]of R.p){const dx=x-P.x,dz=z-P.z,d=hyp(dx,dz);if(d>42||d>6&&dx*F[0]+dz*F[2]<-3)continue;
+      if(l.look==='wood'){if(i%2===0)box(A,x,y-.4,z,.28,2.7,.28,a,5);for(const h of[.5,1.4])box(A,x,y+h,z,1.3,.24,.12,a,8);}
+      else if(l.look==='hedge')box(A,x,y-.4,z,1.3,2.5+rnd(i,3,77)*.5,.8,a,7);
+      else if(l.look==='rock')box(A,x,y-.5,z,1.35,2.4+rnd(i,2,77)*.8,1,a+rnd(i,4,77)*.3,3);}
+    const[x,y,z]=R.sign,sa=Math.atan2(-Math.cos(R.a0),-Math.sin(R.a0));box(A,x,y-.2,z,.16,1.5,.16,sa,5);box(A,x,y+.95,z,1.5,.75,.12,sa,8);
+    if(shut()&&k===cur()){if(l.kind==='seal')for(const s of lockSpots(k))box(A,s.x,s.y+.2,s.z,1.1+Math.sin(t*4)*.06,1.8,1.1,t*.2,l.look==='fire'?33:23);
+      if(l.kind==='lift'){const p=R.at(0,l.r+2.6);for(let i=0;i<14;i++){const u=(t*1.4+i/14)%1,b=i*2.4+t*3;box(A,p[0]+Math.cos(b)*.9,p[1]+u*7,p[2]+Math.sin(b)*.9,.08,.6,.08,b,16);}}}}
+  /* helmets keep the sun off the guards */for(const m of foes)if(m.hm&&m.k!=='magma'){const s=m.k==='spider';if(!s)box(A,m.x,m.y+hh2(m)-.12,m.z,.56*m.s,.2,.56*m.s,m.a,28);}
+}
+
+/* ---------- using a find ---------- */
+const around=r=>foes.filter(m=>hyp(m.x-P.x,m.z-P.z)<r&&Math.abs(m.y-P.y)<6);
+function useFind(id){
+  if(!owns(id))return;if(!active(id)){say(FINDS[id][0]+' '+L2(...FINDS[id][2]),4);return;}
+  if(findCd[id]>0){if(findCd[id]>.5)say(L2('Ready in ','جاهزة بعد ')+Math.ceil(findCd[id]),1.2);return;}
+  const done=()=>{findCd[id]=FINDS[id][3];swing=1;drawBar();},k=cur();
+  if(id===WPEARL){const h=ray(),c=intoMoat(h&&(plant(h.b)?h.v:h.prev));if(!c||!inb(...c)||![AIR,LAVA].includes(get(...c))&&!plant(get(...c))){say(L2('Look at the ground or a wall close to you.','انظر إلى أرض أو جدار قريب منك.'),2);return;}setBlock(c[0],c[1],c[2],WATER);smp('swim0',.7);burst(c[0]+.5,c[1]+.6,c[2]+.5,12,12,3,.1);done();return;}
+  if(id===SEEDS){const a=Math.abs(Math.sin(P.yaw))>.707,sx=-Math.sign(Math.sin(P.yaw)),sz=-Math.sign(Math.cos(P.yaw)),bx=Math.floor(P.x)+(a?sx*2:0),bz=Math.floor(P.z)+(a?0:sz*2),y=Math.floor(P.y+.1);let n=0;for(let i=-1;i<2;i++){const x=bx+(a?0:i),z=bz+(a?i:0);let b=y+1;while(b>y-3&&!solid(get(x,b-1,z)))b--;for(let j=0;j<2;j++){const w=get(x,b+j,z);if((w===AIR||plant(w))&&!foes.some(m=>hyp(m.x-x-.5,m.z-z-.5)<.8)&&inb(x,b+j,z)&&!plan5().noWall){setBlock(x,b+j,z,STONE);burst(x+.5,b+j+.5,z+.5,3,5,3,.12);n++;}}}if(!n){say(L2('No room for a wall here.','لا مكان لجدار هنا.'),2);return;}smp('stoneB',.8);findGhosts();done();return;}
+  done();
+  if(id===WHIST){for(let i=0;i<4;i++)tone([392,523,659,784][i],.35,{t:ac?ac.currentTime+i*.09:0,v:.14,type:'sawtooth',lp:1600,wet:1});for(const m of around(10)){hitFoe(m,m.boss?4:3,1.5);m.nap=3;}for(let i=0;i<24;i++){const a=i/24*6.283;burst(P.x+Math.cos(a)*4,P.y+.4,P.z+Math.sin(a)*4,16,2,5,.2);}}
+  if(id===CLOCKR){shots=[];for(const m of around(24))m.ice=m.boss?4:6;tone(900,1.4,{to:200,v:.12,wet:1});burst(P.x,P.y+1.5,P.z,10,40,10,.14,{g:0});}
+  if(id===PETALR){P.hp=10;energy=Math.max(energy,15);chime([72,76,79,84]);burst(P.x,P.y+1,P.z,17,40,5,.14,{g:1});}
+  if(id===QHAM){shake=1;smp('boom',.9,{wet:1});rumble(1,300);for(let i=0;i<40;i++){const a=i/40*6.283;burst(P.x+Math.cos(a)*(2+i%3*2.4),P.y+.2,P.z+Math.sin(a)*(2+i%3*2.4),3,2,6,.24);}for(const m of around(8)){hitFoe(m,m.boss?6:4,.6);if(foes.includes(m)&&!m.boss)m.ice=2;else if(m.boss){m.st='dizzy';m.dizzy=3;}}}
+  if(id===STAFF){hiss(.8,{f:4000,to:900,v:.25});tone(1400,.6,{to:2200,v:.07,wet:1});burst(P.x,P.y+1,P.z,14,50,11,.18,{g:2});for(const m of around(9)){m.ice=m.boss?2.5:5;hitFoe(m,2,0);}}
+  if(shut()&&LOCKS[k.id].kind==='use'&&opens(q)===id){const l=LOCKS[k.id];if(hyp(P.x-l.x-.5,P.z-l.z-.5)<l.r+6)openLock(k);}
+  hud();
+}
+/* a mission is finished: the find comes with a card that says what it does */
+function giveFind(k,quiet){const id=PRIZE[k.id];if(!id||have(id))return;gain(id);if(FINDS[id][4])grant(FINDS[id][4]);if(quiet)return;if(active(id))equip(id);drawBar();const f=FINDS[id];$('pop').textContent=f[0];$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');
+  brief(f[0],L2('Rare find: ','كنز نادر: ')+L2(...f[1]),L2(...f[2])+(active(id)?touch?L2(' Hold it, then press 🧱.',' أمسكها ثم اضغط 🧱.'):padOn?L2(' Hold it, then press LT.',' أمسكها ثم اضغط LT.'):L2(' Hold it, then right-click.',' أمسكها ثم اضغط زر الفأرة الأيمن.'):''),9);}
+/* islands from before the finds: what was earned is given now, and a mission already begun stays open */
+function oldFinds(v){if(v>=6)return;S.gt=S.gt||{};QUESTS.forEach((k,i)=>{if(i<q)giveFind(k,true);if(i<q||i===q&&qs===1)S.gt[k.id]=1;});}
+
+/* ---------- the trench round the south mountain: water in it drives the Volcano King out ---------- */
+const MOATC=(()=>{const[cx,cz]=VOL[2],c=[];for(let x=cx-19;x<=cx+19;x++)for(let z=cz-19;z<=cz+19;z++){const d=hyp(x-cx,z-cz);if(d>=16.2&&d<18)c.push([x,z]);}return c.map(a=>[a[0],a[1],c.map((b,i)=>b!==a&&Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])===1?i:-1).filter(i=>i>=0)]);})();
+const PLUGA=[-2.2,-.75,.9,2.4],isPlug=(x,z)=>{const a=Math.atan2(z-VOL[2][1],x-VOL[2][0]);return PLUGA.some(p=>Math.abs(Math.atan2(Math.sin(a-p),Math.cos(a-p)))<.075);};
+function stampMoat(){const y=gy(),[cx,cz]=VOL[2];for(let x=cx-21;x<=cx+21;x++)for(let z=cz-21;z<=cz+21;z++){const d=hyp(x-cx,z-cz);if(d<=15.2||d>19.5||!inb(x,1,z)||x<1||z<1||x>W-2||z>D-2)continue;for(let j=y+1;j<H;j++)put(x,j,z,AIR);put(x,y,z,GRASS);for(let j=y-3;j<y;j++)put(x,j,z,DIRT);}
+  for(const[x,z]of MOATC)put(x,y,z,isPlug(x,z)?DIRT:AIR);}
+let flowT=0;
+/* water poured on the bank runs into the trench */
+function intoMoat(c){if(!c||!moatStage()||Math.abs(c[1]-gy())>2)return c;let b=null,bd=2.3;for(const[x,z]of MOATC){const d=hyp(x-c[0],z-c[2]),w=get(x,gy(),z);if(d<bd&&(w===AIR||plant(w))){bd=d;b=[x,gy(),z];}}return b||c;}
+const moatStage=()=>ep===4&&qs===1&&!!cur()&&cur().id==='tsunami'&&cur().bossTime()&&!S.mo,plugs=()=>MOATC.filter(([x,z])=>solid(get(x,gy(),z)));
+const moatPart=()=>MOATC.filter(([x,z])=>get(x,gy(),z)===WATER).length/MOATC.length;
+function moatTick(dt){
+  if(!S.mt){S.mt=1;quake=2;store();brief('🌋',L2('The Volcano King hides here!','ملك البراكين يختبئ هنا!'),L2('The south volcano is extinct, but he lives inside the mountain. Open the trench around it and fill it with water. The water makes him weak and drives him out!','بركان الجنوب خامد، لكن الملك يسكن داخل جبله! افتح الخندق حول الجبل واملأه بالماء، فالماء يضعفه ويجبره على الخروج.'),13);}
+  if((flowT-=dt)>0)return;flowT=.09;const y=gy(),n=[];for(const c of MOATC)if(get(c[0],y,c[1])===WATER)for(const i of c[2]){const b=get(MOATC[i][0],y,MOATC[i][1]);if(b===AIR||plant(b))n.push(MOATC[i]);}
+  for(const c of n)if(get(c[0],y,c[1])!==WATER)setBlock(c[0],y,c[1],WATER);if(n.length&&Math.random()<.3)smp('swim0',.25);
+  if(!n.length&&moatPart()>=1){S.mo=1;closeBrief();const[x,z]=VOL[2];S.ba=spotNear(P.x,P.z,5)||[P.x,P.y,P.z];S.bp=[x+.5,coneY(x,z,VOL[2])+2,z+.5];burst(x,S.bp[1]+2,z,16,80,14,.35,{g:-2});hiss(2,{f:2500,to:400,v:.4});lightAltar();say(L2('Steam! The water weakened the king. He is coming out!','بخار! الماء أضعف الملك، وها هو يخرج!'),5);store();}}
+{const k=EPISODES[4].quests.find(k=>k.id==='tsunami'),{name,tip,target,spots}=k;
+  k.name=()=>moatStage()?L2('Fill the trench around the mountain','املأ الخندق حول الجبل بالماء'):name.call(k);
+  k.tip=()=>moatStage()?'💧 '+Math.floor(moatPart()*100)+'% · '+(plugs().length?L2('dig out the earth dams','احفر سدود التراب'):L2('pour water into the trench','صب الماء في الخندق')):tip.call(k);
+  const at=()=>{const p=plugs();return p.length?p:MOATC.filter(([x,z])=>get(x,gy(),z)!==WATER);};
+  k.target=()=>{if(!moatStage())return target.call(k);const c=near2(at().map(c=>[c[0],0,c[1]]),()=>true);return c||[HILL[0],0,HILL[1]];};
+  k.spots=()=>moatStage()?PLUGA.map(a=>[Math.round(VOL[2][0]+Math.cos(a)*17),Math.round(VOL[2][1]+Math.sin(a)*17)]).filter(([x,z])=>plugs().some(c=>hyp(c[0]-x,c[1]-z)<2.5)).map(([x,z])=>({x:x+.5,y:gy()+1,z:z+.5,h:.9,far:40,label:L2('Earth dam: dig it','سد ترابي: احفره')})).concat([{x:VOL[2][0]+.5,y:coneY(...VOL[2].slice(0,2),VOL[2])+3,z:VOL[2][1]+.5,h:2,far:60,label:L2('👑 The king is inside','👑 الملك في الداخل')}]):spots.call(k);}
+
+/* ---------- the notebook: what is done, what to do now, what comes later ---------- */
+const FORCES=[['wind',['Wind','الرياح']],['river',['River','النهر']],['ice',['Glacier','الجليد']],['fall',['Gravity','الجاذبية']]];
+const blocksOf=k=>{const c={};for(const[x,y,z,b]of k.plan()){const o=c[b]=c[b]||[0,0];o[1]++;if(get(x,y,z)===b)o[0]++;}return Object.keys(c).map(b=>[nameOf(+b),c[b][0]>=c[b][1],c[b][0]+'/'+c[b][1]]);};
+const tick3=(n,need,l)=>[l,n>=need,Math.min(n,need)+'/'+need];
+const STEPS={
+  cuttings:k=>PLANTS.map((p,i)=>tick3(grownOf(i),needOf(k)/3,p[1]+' '+[L2('from a stem','من الساق'),L2('from a root','من الجذر'),L2('from a leaf','من الورقة')][i])),
+  slimes:k=>[tick3(S.sl.length,needOf(k),L2('Slimes on the glass','سلايمات على الزجاج'))],hydra:k=>[tick3(S.hy.length-1,needOf(k),L2('Buds moved to rocks','براعم على الصخور'))],
+  breed:()=>[[L2('A grown hopper with the right traits','نطّاط كبير له الصفات المطلوبة'),S.rb.some(isRab)]],shield:()=>[[L2('Shield the right herd','احمِ القطيع المناسب'),!!S.saved]],
+  butterfly:k=>S.cat.slice(0,3).map((c,i)=>[L2('Little one ','الصغير ')+(i+1)+': '+[L2('egg','بيضة'),L2('larva','يرقة'),L2('pupa','عذراء'),L2('butterfly','فراشة')][c.st],c.st===3]).sort((a,b)=>b[1]-a[1]).slice(0,needOf(k)),
+  locust:()=>[1,2,3].map(i=>[[L2('Find the egg','اعثر على البويضة'),L2('Reach the nymph','صِل إلى الحورية'),L2('Reach the bigger nymph','صِل إلى الحورية الأكبر')][i-1],S.loc.i>=i]),
+  flower:blocksOf,globe:blocksOf,soil:blocksOf,pollen:k=>[tick3(S.pol.n,k.need[band],L2('Flowers pollinated','أزهار تلقّحت'))],
+  core:()=>LAYERS5.map(l=>[L2(...l[3]),!!S.seen[l[2]]]).concat([[L2('The core crystal','بلورة اللب'),!!S.core]]),
+  plates:()=>[[L2('Sky star','نجمة السماء'),!!S.got.sky],[L2('Ocean pearl','لؤلؤة المحيط'),!!S.got.sea]],
+  lava:()=>[[L2('Get ready: trench, wall or water','استعد: خندق أو جدار أو ماء'),!!S.lv||!!S.safe],[L2('The house stays safe','يبقى البيت سالمًا'),!!S.safe]],
+  quake:()=>[[L2('Tower with a lamp on top','برج فوقه فانوس'),!!S.strong||!shakeTest().no],[L2('It survives the quake','يصمد أمام الزلزال'),!!S.strong]],
+  drill:()=>[tick3(Object.keys(S.lf).length,3,L2('Safety signs','لافتات السلامة')),[L2('Take cover from the quake','احتمِ من الهزة'),!!S.drill]],
+  tsunami:()=>[tick3(S.dry?3:Object.keys(S.fo||{}).length,3,L2('People with you','أشخاص معك')),[L2('Up to high ground','اصعد إلى مكان مرتفع'),!!S.dry]].concat(danger()?[[L2('Fill the trench with water','املأ الخندق بالماء'),!!S.mo,S.dry&&!S.mo?Math.floor(moatPart()*100)+'%':'']]:[]),
+  erosion:()=>FORCES.map(([k,n])=>[L2(...n),S.er[k]>=2]),farm:()=>[L2('Storm 1: wind','العاصفة الأولى: الريح'),L2('Storm 2: rain','العاصفة الثانية: المطر'),L2('The new season','الموسم الجديد')].map((s,i)=>[s,S.wv>i])};
+const TITLES={drill:['Put up the signs and take cover','علّق اللافتات واحتمِ من الهزة'],farm:['Save the farm from the storms','أنقذ المزرعة من العواصف']};
+const titleOf=k=>TITLES[k.id]?L2(...TITLES[k.id]):(k.title||k.name)();
+function stepsOf(k){const o=[],l=LOCKS[k.id];if(l)o.push([l.kind==='guard'&&danger()?L2(...l.sign)+': '+L2('beat the guards','اهزم الحراس'):L2('Get in: ','ادخل: ')+L2(...l.sign),!shut(),shut()&&l.kind==='guard'&&danger()?((S.gk&&S.gk[k.id])||0)+'/'+guardN():'']);
+  o.push(...(k.sort?sTok(k.sort).map(t=>[L2(...t.name),!!sSt(k.sort)[t.id]]):STEPS[k.id]?STEPS[k.id](k):[]));const b=(DANGER[k.id]||{}).boss;if(b&&danger())o.push(['👑 '+L2(...b.name),!!S.won]);return o;}
+function drawTodo(){const N=$('page');N.innerHTML='';N.dir=lang==='ar'?'rtl':'ltr';const add=(c,t,n)=>{const e=document.createElement('div');e.className=c;e.textContent=t;if(n){const s=document.createElement('b');s.textContent=' \u2066'+n+'\u2069';e.append(s);}N.append(e);return e;};
+  add('h',L2('To do: ','المهام: ')+(ep?L2(...EPISODES[ep].name):$('ttl').textContent),Math.min(q,QUESTS.length)+'/'+QUESTS.length);
+  QUESTS.forEach((k,i)=>{const f=FINDS[PRIZE[k.id]];if(i<q||q>=QUESTS.length){add('done','✔ '+titleOf(k));return;}if(i>q){add('later','○ '+(k.title?titleOf(k):k.name()));return;}
+    const e=add('now','▶ '+(ep?titleOf(k):k.name()));if(qs===1&&ep)for(const[l,d,n]of stepsOf(k))add('sub'+(d?' done':''),(d?'☑ ':'☐ ')+l,n);if(f)add('gift',L2('🎁 Reward: ','🎁 الجائزة: ')+f[0]+' '+L2(...f[1]));e.id='nowline';});
+  const own=Object.keys(FINDS).map(Number).filter(id=>have(id));if(own.length){add('h',L2('My rare finds','كنوزي النادرة'));for(const id of own)add('find',FINDS[id][0]+' '+L2(...FINDS[id][1])+': '+L2(...FINDS[id][2]));}}
+function openTodo(){if(!playing)return;if(bag)closeBag();openBag('todo');}
 
 let last=performance.now(),acc=0,slow=0,frames=0;
 const sunUp=()=>{const y=Math.sin(time*6.283);daylight=clamp(y*2.6+.42,0,1)*(ep?1-gloomy*.55:1);};
