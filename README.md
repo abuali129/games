@@ -6,6 +6,7 @@ Progress is saved only in the browser on the device being used.
 - **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses and five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil).
 - **Meridian Quarter** (English): drag racing.
 - **Kiln Tyrant** (English): a boss fight.
+- **Mountain King** (English): a fight against a mountain that stands up. Needs a recent browser with WebGPU.
 - **Scrapline** (English): a wave shooter with guns, for older players.
 
 ## Credits
@@ -14,4 +15,5 @@ Written with Claude (Anthropic).
 - Shardfall Isle: own code; models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org.
 - Meridian Quarter: own code, no outside assets.
 - Kiln Tyrant: [three.js](https://threejs.org) (MIT, see `THREE-LICENSE.txt`); models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org.
+- Mountain King: made by Prasenjit (StarKnightt), https://github.com/StarKnightt/mountain-king, used under its MIT licence (`mountain-king/LICENSE.txt`). Changed here: lighter picture settings, touch controls, no star reminder. Uses three.js (MIT).
 - Scrapline: three.js (MIT); soldier character from Adobe Mixamo; sky photo from Poly Haven (CC0); CC0 sound recordings from OpenGameArt.org and the Internet Archive; other models made with Blender scripts.
