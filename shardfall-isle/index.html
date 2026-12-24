@@ -24,6 +24,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .sm{width:46px;height:46px;top:8px;font-size:11px}#toss{right:98px;bottom:170px;width:54px;height:54px}#snd{right:10px}#menu{right:62px}#bagb{right:114px;background:#ffb52eaa}
 #stick{position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid #fff5;left:16px;bottom:58px;pointer-events:auto}
 #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#fff7;left:30px;top:30px}
+.desk .sm::after{content:attr(data-k);position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:#0b1020c8;border:1px solid #fff7;border-bottom-width:3px;color:#fff;font:700 12px/16px system-ui;white-space:nowrap;direction:ltr}
+.pad .sm::after{display:none}.pad .sm[data-p]::after{display:block;content:attr(data-p)}
 .desk .t,.desk #stick,.pad .t,.pad #stick{display:none}
 .pad #start button:focus{outline:4px solid #fff;outline-offset:3px}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:9px;background:radial-gradient(#0b1020a8,#0b1020e0);text-align:center;padding:12px;overflow:auto;touch-action:pan-y}
@@ -67,7 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div id="brief"><i id="bi"></i><div><b id="bn"></b><span id="bw"></span></div></div><div id="pop"></div>
 <div id="stick" class="t"><div id="knob"></div></div>
 <button class="btn t ic" id="jump">⤒</button><button class="btn t ic" id="place">🧱</button><button class="btn t ic" id="dig">⛏️</button>
-<button class="btn t ic" id="toss">🤾</button><button class="btn sm ic" id="snd">🔊</button><button class="btn sm ic" id="bagb">🎒</button><button class="btn sm ic" id="menu">☰</button>
+<button class="btn t ic" id="toss">🤾</button><button class="btn sm ic" id="snd" data-k="M">🔊</button><button class="btn sm ic" id="bagb" data-k="E" data-p="Back">🎒</button><button class="btn sm ic" id="menu" data-k="Esc" data-p="Start">☰</button>
 <div id="bar"></div></div>
 <div id="start"><h1 id="ttl"></h1><p id="intro"></p>
 <div class="row" id="cards"></div><div class="row" id="ages"></div>
@@ -886,7 +888,7 @@ function hold(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{e.pr
 hold('jump',()=>{jumpHeld=true;jumpEdge=true;},()=>jumpHeld=false);
 hold('dig',()=>digging=true,()=>digging=false);
 $('place').onpointerdown=place;$('toss').onpointerdown=e=>{e.preventDefault();toss();};$('menu').onpointerdown=()=>openMenu();
-$('snd').onpointerdown=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇';if(!sound)hush();audioInit();if(master)master.gain.value=sound?1:0;};
+const mute=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇';if(!sound)hush();audioInit();if(master)master.gain.value=sound?1:0;};$('snd').onpointerdown=mute;addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){mute();if(playing)say(sound?L2('Sound on','الصوت يعمل'):L2('Sound off','الصوت مكتوم'),2);}});
 $('bagb').onpointerdown=e=>{e.preventDefault();bag?closeBag():openBag(near3(TABLE)||!near3(FURN)?'craft':'craft');};$('x').onclick=closeBag;
 $('act').onpointerdown=e=>{e.preventDefault();act();};$('brief').onpointerdown=e=>{e.stopPropagation();closeBrief();};$('quest').onpointerdown=e=>{e.stopPropagation();briefQuest();};
 let sure=false;
@@ -894,7 +896,7 @@ function menu(){
   sure=false;document.documentElement.lang=lang;for(const i of['start','quest','msg','brief'])$(i).dir=lang==='ar'?'rtl':'ltr';
   $('ttl').textContent=L2('SHARDFALL ISLE','جزيرة النجمة');$('ttl').style.letterSpacing=lang==='ar'?'0':'';
   $('intro').textContent=L2('A star has fallen on the island. Make friends, build, dive and dig to bring its light back.','سقطت نجمة على الجزيرة. كوّن أصدقاء وابنِ واغطس واحفر لتعيد نورها.');
-  $('how').textContent=getPad()?L2('🎮 Left stick: move. Right stick: look. A jump, RT dig, LT build, X use, LB/RB choose, Y throw, Back/Select bag, Start menu.','🎮 العصا اليسرى للمشي واليمنى للنظر. A للقفز، RT للحفر، LT للبناء، X للاستخدام، LB/RB للاختيار، Y للرمي، Back للحقيبة، Start للقائمة.'):touch?L2('Left circle: move. Drag the screen: look. Hold ⛏️ to dig. 🧱 builds and uses. 🤾 throws. 🎒 crafts.','الدائرة اليسرى للمشي. اسحب الشاشة للنظر. اضغط مطولًا على ⛏️ للحفر. و🧱 للبناء والاستخدام و🤾 للرمي و🎒 للصناعة.'):L2('WASD move, mouse look, Space jump, Shift run, E talk or open the bag. Hold left click to dig, right click to build.','التحرك WASD، النظر بالفأرة، القفز Space، الجري Shift، الكلام وفتح الحقيبة E. الزر الأيسر للحفر والأيمن للبناء.');
+  $('how').textContent=getPad()?L2('🎮 Left stick: move. Right stick: look. A jump, RT dig, LT build, X use, LB/RB choose, Y throw, Back/Select bag, Start menu.','🎮 العصا اليسرى للمشي واليمنى للنظر. A للقفز، RT للحفر، LT للبناء، X للاستخدام، LB/RB للاختيار، Y للرمي، Back للحقيبة، Start للقائمة.'):touch?L2('Left circle: move. Drag the screen: look. Hold ⛏️ to dig. 🧱 builds and uses. 🤾 throws. 🎒 crafts.','الدائرة اليسرى للمشي. اسحب الشاشة للنظر. اضغط مطولًا على ⛏️ للحفر. و🧱 للبناء والاستخدام و🤾 للرمي و🎒 للصناعة.'):L2('WASD move, mouse look, Space jump, Shift run, E use or open the bag, Q throw, M sound, Esc menu. Hold left click to dig, right click to build.','التحرك WASD، النظر بالفأرة، القفز Space، الجري Shift، الاستخدام وفتح الحقيبة E، الرمي Q، الصوت M، القائمة Esc. الزر الأيسر للحفر والأيمن للبناء.');
   $('cards').innerHTML='';meta.prof.forEach((p,i)=>{const w=i===slot?save():read(wkey(i)),c=document.createElement('button');c.className='card'+(i===slot?' on':'');const f=document.createElement('i');f.textContent=AVATARS[p.a];c.append(f,'🏅 '+(EPISODES.reduce((n,o,e)=>{if(o.hidden)return n;const v=i===slot&&e===ep?w:read(wkey(i,e));return n+(v&&v.stickers?Object.keys(v.stickers).length:0);},0)));
     c.onclick=()=>{if(i===slot)p.a=(p.a+1)%AVATARS.length;else{store();slot=i;band=p.band;ep=openEp(p.ep);load(read(wkey(i,ep)));sunUp();}storeMeta();menu();};$('cards').append(c);});
   $('ages').innerHTML='';AGES.forEach((g,i)=>{const c=document.createElement('button');c.className='pill'+(i===band?' on':'');c.textContent=g;c.onclick=()=>{if(!ep&&!q&&!qs)peaceful=i===0;band=meta.prof[slot].band=i;lastN=0;findGhosts();storeMeta();store();menu();};$('ages').append(c);});
