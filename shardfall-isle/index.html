@@ -488,7 +488,7 @@ function load(s){
     HOT=s.hot||[WOOD,...START.slice(1)];made=s.made||{};heat=s.heat||0;faces=s.faces||{};qs=s.qs||0;tally=s.tally||{};stickers=s.stickers||{};log=s.log||[];pet=s.pet===undefined?-1:s.pet;placed=s.placed||0;qTime=s.qTime||0;hint=!!s.hint;hints=s.hints||0;({found,sel,time,peaceful,nights,kills,inv}=s);q=nextQuest(0);if(s.v<4||s.qid!==(cur()?cur().id:''))qs=0;[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]=s.p;}
   else{HOT=ep?Array(10).fill(0):[...START];made={};heat=0;faces={};q=0;qs=0;tally={};stickers={};log=[];pet=-1;placed=0;qTime=0;hint=false;hints=0;peaceful=band===0||!!ep;sel=0;found=0;time=.08;nights=0;kills=0;inv={[LAMP]:2,[BOUNCE]:2};Object.assign(P,{x:MX+.5,y:beacon[1]+1.05,z:MX+2.5,yaw:0,pitch:0,fly:false,hp:10});if(ep){inv={};if(EPISODES[ep].init)EPISODES[ep].init();}}
   if(ep&&!S.ch)setChests();
-  P.vx=P.vy=P.vz=P.kx=P.kz=0;gloom=[];parts=[];drops=[];fuses=[];ghosts=[];shows=[];opened=null;lastN=0;idleT=0;startT=2;closeBrief();
+  P.vx=P.vy=P.vz=P.kx=P.kz=0;gloom=[];parts=[];drops=[];fuses=[];ghosts=[];shows=[];opened=null;lastN=0;idleT=0;startT=2;after=null;closeBrief();if(ep&&S.gp){after={k:QUESTS.find(k=>k.id===S.gp),t:1};startT=1e9;}
   if(ep){peaceful=!!S.calm;if(s)oldFinds(s.v||1);findCd={};}clearFoes();toolsToBar();props.clear();for(let i=0;i<world.length;i++)if(isProp(world[i]))props.set(i,world[i]);
   lamps.clear();for(let i=0;i<world.length;i++)if(world[i]===LAMP||world[i]===GEM&&roofOpen(i))lamps.add(i);
   for(let x=0;x<W;x++)for(let z=0;z<D;z++)computeRoof(x,z);
@@ -824,12 +824,22 @@ function jingle(a){if(ac)a.forEach((m,i)=>tone(hz(m),1,{t:ac.currentTime+i*.1,v:
 function finish(){
   const k=cur();log.push({ep:EPISODES[ep].id,q:k.id,skill:k.skill||EPISODES[ep].subject,band,secs:Math.round(qTime),hints,miss:S.miss||0});S.miss=0;S.hold=null;
   for(const b in k.reward)gain(+b,k.reward[b]);drawBar();
-  smp('coins',.7);sticker(k.id,k.icon,k.name());jingle([67,72,76,79,84]);fireworks(3);if(k.done)k.done();if(ep)giveFind(k);
-  q=nextQuest(q);qs=0;startT=ep?9:6;if(!ep)closeBrief();findGhosts();store();
-  if(q>=QUESTS.length)setTimeout(()=>q>=QUESTS.length&&playing&&brief('🌟',L2('You did it!','لقد نجحت!'),ep?L2(...EPISODES[ep].end):L2('You saved the island! The star is whole again and everyone is safe. Keep building, exploring and playing with your friend.','لقد أنقذت الجزيرة! عادت النجمة كاملة والجميع بأمان. واصل البناء والاستكشاف واللعب مع صديقك.'),16),ep?9000:3500);
+  smp('coins',.7);sticker(k.id,k.icon,k.name());jingle([67,72,76,79,84]);fireworks(3);const m0=$('msg').textContent;if(k.done)k.done();
+  q=nextQuest(q);qs=0;startT=ep?1e9:6;findGhosts();if(ep){readDone(k,m0);store();return;}closeBrief();store();
+  if(q>=QUESTS.length)setTimeout(()=>q>=QUESTS.length&&playing&&endCard(),3500);
 }
+function endCard(){brief('🌟',L2('You did it!','لقد نجحت!'),ep?L2(...EPISODES[ep].end):L2('You saved the island! The star is whole again and everyone is safe. Keep building, exploring and playing with your friend.','لقد أنقذت الجزيرة! عادت النجمة كاملة والجميع بأمان. واصل البناء والاستكشاف واللعب مع صديقك.'),16);}
+/* after a mission on the science islands: first a card with what was done (10 seconds, longer for long texts), then the rare find, then the next mission.
+   S.gp keeps the find that is still owed, so closing the game while reading loses nothing */
+let after=null;
+const readSecs=s=>Math.max(10,s.split(/\s+/).length*(band===0?.5:.4));
+function readDone(k,m0){const m=$('msg').textContent;let s=L2(...(LESSONS[k.id]||['','']));if(m&&(m!==m0||!s)){s=m;$('msg').textContent='';msgT=0;}S.gp=k.id;after={k,t:readSecs(s),c:['✅',titleOf(k),s]};brief(...after.c,after.t+1);}
+function afterTick(dt){
+  if(!after)return;after.t-=dt;if(after.k&&after.t>1&&briefT<=0)brief(...after.c,after.t+1);if(after.t>0)return;
+  if(after.k){const k=after.k;after.k=null;delete S.gp;closeBrief();giveFind(k);after.t=briefT>0?9:.5;store();}
+  else{after=null;startT=0;if(!cur())endCard();}}
 function questTick(dt){
-  if(briefT>0&&(briefT-=dt)<=0)closeBrief();
+  if(briefT>0&&(briefT-=dt)<=0)closeBrief();afterTick(dt);
   if(!cur())return;if(qs===0&&(startT-=dt)<=0)startQuest();if(ep&&qs===1&&cur().tick&&!shut())cur().tick(dt);
   if((flowerT-=dt)<0&&cur().id==='flowers'){flowerT=1;let b=1e9;flowerAt=null;for(let x=Math.max(0,P.x-26|0);x<Math.min(W,P.x+26);x++)for(let z=Math.max(0,P.z-26|0);z<Math.min(D,P.z+26);z++){const y=roof[x+W*z]+1;if(get(x,y,z)===FLOWER){const d=(x-P.x)**2+(z-P.z)**2;if(d<b){b=d;flowerAt=[x,y,z];}}}}
   if(qs!==1)return;
@@ -898,7 +908,7 @@ hold('dig',()=>digging=true,()=>digging=false);
 $('place').onpointerdown=place;$('toss').onpointerdown=e=>{e.preventDefault();toss();};$('menu').onpointerdown=()=>openMenu();
 const mute=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇';if(!sound)hush();audioInit();if(master)master.gain.value=sound?1:0;};$('snd').onpointerdown=mute;addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){mute();if(playing)say(sound?L2('Sound on','الصوت يعمل'):L2('Sound off','الصوت مكتوم'),2);}});
 $('bagb').onpointerdown=e=>{e.preventDefault();bag?closeBag():openBag(near3(TABLE)||!near3(FURN)?'craft':'craft');};$('x').onclick=$('x2').onclick=closeBag;$('todo').onpointerdown=e=>{e.preventDefault();bag==='todo'?closeBag():openTodo();};
-$('act').onpointerdown=e=>{e.preventDefault();act();};$('brief').onpointerdown=e=>{e.stopPropagation();closeBrief();if(ep&&qs===0)startT=Math.min(startT,.8);};$('quest').onpointerdown=e=>{e.stopPropagation();briefQuest();};
+$('act').onpointerdown=e=>{e.preventDefault();act();};$('brief').onpointerdown=e=>{e.stopPropagation();closeBrief();if(after)after.t=Math.min(after.t,.4);};$('quest').onpointerdown=e=>{e.stopPropagation();briefQuest();};
 let sure=false;
 function menu(){
   sure=false;document.documentElement.lang=lang;for(const i of['start','quest','msg','brief'])$(i).dir=lang==='ar'?'rtl':'ltr';
@@ -1371,14 +1381,14 @@ EPISODES.push({id:'sci-lifecycles',subject:'science 4-2',icon:'🦋',name:['Jung
     spots(){return S.cat.map((c,i)=>{const[x,z]=LEAFP[i],y=gy()+2,b={x:x+.5,y,z:z+.5,r:3,far:13},n=[2,3,4][band];
       if(c.st===0)return{...b,h:.5,label:L2('Egg','بيضة')};if(c.st===1)return{...b,h:.9,label:L2('Larva ','يرقة ')+'🍃 \u2066'+c.f+'/'+n+'\u2069',icon:'🍃',go:()=>{if(!have(LEAF)){say(L2('It wants leaves. Dig some from a tree!','تريد أوراقًا. احفر بعض أوراق الأشجار!'),3);return;}inv[LEAF]--;drawBar();smp('eat',.9);pop3(x+.5,y+.3,z+.5,7,10);if(++c.f>=n){c.st=2;c.t=0;say(L2('It stopped eating, hung itself up and became a pupa. It cannot run away now. Give it a roof!','توقفت عن الأكل وعلّقت نفسها وصارت عذراء. لا تستطيع الهرب الآن، فابنِ لها سقفًا!'),7);}store();}};
       if(c.st===2)return{...b,h:1.4,label:L2('Pupa ','عذراء ')+(covered(x,y,z)?Math.round(c.t/pupaT()*100)+'%':L2('needs a roof!','تحتاج سقفًا!'))};return{x:x+.5,y:y+2,z:z+.5,label:L2('Butterfly','فراشة'),far:9};});},
-    done(){grant(3);say(L2('New power: hold jump while falling to glide like a butterfly!','قدرة جديدة: استمر بالضغط على القفز أثناء السقوط لتطير مثل الفراشة!'),7);}},
+    done(){grant(3);}},
   {id:'locust',icon:'🦗',need:[3,3,3],reward:{[BOUNCE]:6,[BLAST]:4},count:()=>S.loc.t>=1?S.loc.i:Math.max(0,S.loc.i-1),target:()=>{const a=locAt(S.loc.i);return[a[0],0,a[2]];},
     name:()=>L2('Follow the jumper up the great tree','اتبع القافزة إلى أعلى الشجرة الكبيرة'),tip:()=>S.loc.i?L2('Jump up to it. It grows each time','اقفز إليها. تكبر في كل مرة'):L2('Something moves under the tree','شيء يتحرك تحت الشجرة'),
     text:()=>L2(`This one never sleeps like the butterfly. It only grows and changes its skin. Climb after it and win its jump!`,`هذه لا تنام مثل الفراشة، بل تكبر وتبدّل جلدها فقط. اصعد خلفها لتربح قفزتها!`),
     tick(dt){if(S.loc.t<1)S.loc.t=Math.min(1,S.loc.t+dt*.9);},
     spots(){const l=S.loc,[x,y,z]=locAt(l.i);if(l.t<1&&l.i)return[];const names=[L2('Egg','بويضة'),L2('Nymph (no wings)','حورية (بلا أجنحة)'),L2('Bigger nymph','حورية أكبر'),L2('Locust with wings!','جرادة لها أجنحة!')];
       return[{x:x+.5,y,z:z+.5,far:30,label:names[l.i],icon:'✋',go:l.i>=3?null:()=>{l.i++;l.t=0;smp('cloth',.8);pop3(x+.5,y+.4,z+.5,4,24);chime([67+l.i*3,74+l.i*3]);say(l.i===1?L2('A nymph! It already looks like its parents, only small.','إنها حورية! تشبه أبويها من الآن، لكنها صغيرة.'):l.i===2?L2('It left its old skin behind and grew.','تركت جلدها القديم وكبرت.'):L2('Wings! It is a grown locust, and it was never a pupa.','صارت لها أجنحة! إنها جرادة كاملة، ولم تكن عذراء أبدًا.'),5);store();}}];},
-    done(){grant(1);say(L2('New power: press jump again in mid-air!','قدرة جديدة: اضغط القفز مرة ثانية في الهواء!'),7);}},
+    done(){grant(1);}},
   sortQ('wheel',{id:'wheel',icon:'🎡',reward:{[CRYSTAL]:3,[APPLE]:3},name:()=>L2('Wake up the two life machines','شغّل آلتي الحياة'),
     text:()=>L2(`One machine needs four stages in order, the other only three. Put each stage in its place.`,`آلة تحتاج إلى أربع مراحل بالترتيب، والأخرى إلى ثلاث فقط. ضع كل مرحلة في مكانها.`)}),
   sortQ('nests',{id:'nests',icon:'🐝',reward:{[LAMP]:6,[GLASS]:10},name:()=>L2('Which road did each one take?','أي طريق سلك كل واحد؟'),
