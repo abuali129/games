@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .sm{width:46px;height:46px;top:8px;font-size:11px}#toss{right:98px;bottom:170px;width:54px;height:54px}#snd{right:10px}#menu{right:62px}#bagb{right:114px;background:#ffb52eaa}#todo{right:166px;background:#fff8e7aa}#todon{position:absolute;right:-5px;top:-4px;background:#d3203a;border-radius:9px;padding:0 5px;font:800 11px/17px system-ui;color:#fff}
 @media (max-width:960px) and (orientation:landscape){body #quest{left:calc(50% - 80px)}}
 #todoP{display:none;position:absolute;left:50%;top:8px;bottom:58px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));z-index:4;pointer-events:auto;flex-direction:column}#x2{position:absolute;top:8px;left:8px;z-index:1;border:0;border-radius:50%;width:38px;height:38px;font:800 17px system-ui;background:#e2574c;color:#fff}
-#page{flex:1;overflow:auto;touch-action:pan-y;border-radius:14px;box-shadow:0 8px 30px #0008;color:#2a2118;text-shadow:none;font:600 17px/32px system-ui;padding:8px 58px 20px 58px;background:linear-gradient(#0000 31px,#9db9ea 31px) 0 8px/100% 32px local,#fff9e4}#page[dir=rtl]{box-shadow:inset -46px 0 0 -44px #e58a8a,0 8px 30px #0008}#page .h{font-weight:800;font-size:20px;color:#a8551a}#page .done{color:#6f7f64;text-decoration:line-through;text-decoration-thickness:2px}#page .now{font-weight:800;color:#143c8c}#page .sub{padding-inline-start:26px;font-size:16px}#page .later{color:#8d8371}#page .gift{padding-inline-start:26px;color:#b0392f;font-weight:800}#page .find{font-size:15px}
+#page{flex:1;overflow:auto;touch-action:pan-y;border-radius:14px;box-shadow:0 8px 30px #0008;color:#2a2118;text-shadow:none;font:600 17px/32px system-ui;padding:8px 58px 20px 58px;background:linear-gradient(#0000 31px,#9db9ea 31px) 0 8px/100% 32px local,#fff9e4}#page[dir=rtl]{box-shadow:inset -46px 0 0 -44px #e58a8a,0 8px 30px #0008}#page .h{font-weight:800;font-size:20px;color:#a8551a}#page .done{color:#6f7f64;text-decoration:line-through;text-decoration-thickness:2px}#page .now{font-weight:800;color:#143c8c}#page .sub{padding-inline-start:26px;font-size:16px}#page .later{color:#8d8371}#page .gift{padding-inline-start:26px;color:#b0392f;font-weight:800}#page .find{font-size:15px}#page .learn{padding-inline-start:26px;font-size:16px;color:#1f6b4a}
 #stick{position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid #fff5;left:16px;bottom:58px;pointer-events:auto}
 #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#fff7;left:30px;top:30px}
 .desk .sm::after{content:attr(data-k);position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:#0b1020c8;border:1px solid #fff7;border-bottom-width:3px;color:#fff;font:700 12px/16px system-ui;white-space:nowrap;direction:ltr}
@@ -504,7 +504,9 @@ function roofOpen(i){const x=i%W,z=(i/W|0)%D,y=i/(W*D)|0;return DIRS.some(d=>get
 /* ---------- effects ---------- */
 function burst(x,y,z,layer,n,sp,size,o={}){for(let i=0;i<n&&parts.length<500;i++)parts.push({x:x+(Math.random()-.5)*.7,y:y+(Math.random()-.5)*.7,z:z+(Math.random()-.5)*.7,vx:(Math.random()-.5)*sp,vy:Math.random()*sp*.8,vz:(Math.random()-.5)*sp,l:layer,s:size*(.6+Math.random()*.8),t:.5+Math.random()*.7,g:o.g===undefined?14:o.g,u:Math.random()*.75,w:Math.random()*.75,tint:o.tint});}
 let msgT=0,shake=0;
-function say(s,t){$('msg').textContent=s;msgT=t||3;}
+function say(s,t){$('msg').textContent=s;msgT=t||3;stackTop();}
+/* the task bar, the boss bar, the card and the short message share the top middle: each one starts below the one above it */
+function stackTop(){let y=0;for(const id of['quest','boss','brief','msg']){const e=$(id);e.style.top='';if(!e.offsetHeight||id==='msg'&&!e.textContent)continue;if(e.offsetTop<y+8&&y)e.style.top=y+8+'px';y=e.offsetTop+e.offsetHeight;}}
 
 /* ---------- actions ---------- */
 const pw=n=>found>=n||!!((tally.pw||0)>>n&1);
@@ -850,8 +852,8 @@ function cuddle(m){if(m.cd>0)return;m.cd=.6;hearts(m);tally.hug=(tally.hug||0)+1
 function act(){const c=context();if(c)c.go();}
 /* every mission starts by itself: a short message, then the goal and the arrow stay on top */
 let startT=2,briefT=0;
-function brief(icon,name,text,secs=11){$('bi').textContent=icon;$('bn').textContent=name;$('bw').textContent=text;$('brief').style.display='flex';briefT=secs;if(band===0)speak(name+'. '+text);}
-function closeBrief(){briefT=0;hush();$('brief').style.display='none';}
+function brief(icon,name,text,secs=11){$('bi').textContent=icon;$('bn').textContent=name;$('bw').textContent=text;$('brief').style.display='flex';stackTop();briefT=secs;if(band===0)speak(name+'. '+text);}
+function closeBrief(){briefT=0;hush();$('brief').style.display='none';stackTop();}
 function briefQuest(){const k=cur();if(!k||qs!==1)return;const need=needOf(k);brief(k.icon,k.name(),k.text(k.id==='cuttings'?need/3:need));}
 function startQuest(){const k=cur();if(!k||qs!==0)return;closeBrief();qs=1;qTime=0;lastN=k.count();idleT=0;hint=false;hints=0;if(k.start)k.start();findGhosts();jingle([76,79]);briefQuest();hud();store();}
 function dirTo(x,z){const dx=x+.5-P.x,dz=z+.5-P.z;let a=Math.atan2(-dx,-dz)-P.yaw;return[-a,Math.round(Math.hypot(dx,dz))];}
@@ -2112,7 +2114,7 @@ function useFind(id){
 }
 /* a mission is finished: the find comes with a card that says what it does */
 function giveFind(k,quiet){const id=PRIZE[k.id];if(!id||have(id))return;gain(id);if(FINDS[id][4])grant(FINDS[id][4]);if(quiet)return;if(active(id)||id===HAT)equip(id);drawBar();const f=FINDS[id];$('pop').textContent=f[0];$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');
-  brief(f[0],L2('Rare find: ','كنز نادر: ')+L2(...f[1]),L2(...f[2])+(active(id)?touch?L2(' Hold it, then press 🧱.',' أمسكها ثم اضغط 🧱.'):padOn?L2(' Hold it, then press LT.',' أمسكها ثم اضغط LT.'):L2(' Hold it, then right-click.',' أمسكها ثم اضغط زر الفأرة الأيمن.'):''),9);}
+  brief(f[0],L2('Rare find: ','كنز نادر: ')+L2(...f[1]),L2(...f[2])+(active(id)?touch?L2(' Hold it, then press 🧱.',' أمسك الأداة ثم اضغط 🧱.'):padOn?L2(' Hold it, then press LT.',' أمسك الأداة ثم اضغط LT.'):L2(' Hold it, then right-click.',' أمسك الأداة ثم اضغط زر الفأرة الأيمن.'):''),9);}
 /* islands from before the finds: what was earned is given now, and a mission already begun stays open */
 function oldFinds(v){if(v>=6)return;S.gt=S.gt||{};QUESTS.forEach((k,i)=>{if(i<q)giveFind(k,true);if(i<q||i===q&&qs===1)S.gt[k.id]=1;});}
 
@@ -2163,7 +2165,7 @@ function stepsOf(k){const o=[],l=LOCKS[k.id];if(l)o.push([l.kind==='guard'&&dang
   o.push(...(k.sort?sTok(k.sort).map(t=>[L2(...t.name),!!sSt(k.sort)[t.id]]):STEPS[k.id]?STEPS[k.id](k):[]));const b=(DANGER[k.id]||{}).boss;if(b&&danger())o.push(['👑 '+L2(...b.name),!!S.won]);return o;}
 function drawTodo(){const N=$('page');N.innerHTML='';N.dir=lang==='ar'?'rtl':'ltr';const add=(c,t,n)=>{const e=document.createElement('div');e.className=c;e.textContent=t;if(n){const s=document.createElement('b');s.textContent=' \u2066'+n+'\u2069';e.append(s);}N.append(e);return e;};
   add('h',L2('To do: ','المهام: ')+(ep?L2(...EPISODES[ep].name):$('ttl').textContent),Math.min(q,QUESTS.length)+'/'+QUESTS.length);
-  QUESTS.forEach((k,i)=>{const f=FINDS[PRIZE[k.id]];if(i<q||q>=QUESTS.length){add('done','✔ '+titleOf(k));return;}if(i>q){add('later','○ '+(k.title?titleOf(k):k.name()));return;}
+  QUESTS.forEach((k,i)=>{const f=FINDS[PRIZE[k.id]];if(i<q||q>=QUESTS.length){add('done','✔ '+titleOf(k));if(ep&&LESSONS[k.id])add('learn','💡 '+L2(...LESSONS[k.id]));return;}if(i>q){add('later','○ '+(k.title?titleOf(k):k.name()));return;}
     const e=add('now','▶ '+(ep?titleOf(k):k.name()));if(qs===1&&ep)for(const[l,d,n]of stepsOf(k))add('sub'+(d?' done':''),(d?'☑ ':'☐ ')+l,n);if(f)add('gift',L2('🎁 Reward: ','🎁 الجائزة: ')+f[0]+' '+L2(...f[1]));e.id='nowline';});
   const own=Object.keys(FINDS).map(Number).filter(id=>have(id));if(own.length){add('h',L2('My rare finds','كنوزي النادرة'));for(const id of own)add('find',FINDS[id][0]+' '+L2(...FINDS[id][1])+': '+L2(...FINDS[id][2]));}}
 function openTodo(){if(!playing)return;if(bag)closeBag();openBag('todo');}
@@ -2341,6 +2343,35 @@ function houseDraw(t){const n=lang==='ar'?0:1,l='AE'[n];for(const id in PLACES){
   /* readable from the front and from behind */put3(s,place3(c,topOf(h),z,front===(h.f>0)?0:Math.PI),{far:80,r:5});
   if(h.b){signMesh('sb'+id+l,[h.b+l],['fffbe6','fff3c8','ffeaa8','ffe08a'],'3a2410',h.hw===3?.052:.045,SIGNB);put3('sb'+id+l,place3(c,gy()+4.2,h.z+.5+h.f*(h.st==='hive'?.66:.6),h.f>0?0:Math.PI),{far:60,r:5});}
   if(h.smoke)for(let i=0;i<4*h.smoke;i++){const k=(t*.16+i*.25)%1;put3('cloud',place3(c+Math.sin(i*3+t*.3)*k,gy()+7+k*4,z-h.f*(.8+k),t*.2+i,(.4+k*.9)*(h.smoke<1?.6:1)),{tint:h.smoke<1?[.8,.8,.82]:[.42,.38,.4],far:70});}}}
+/* What we learned: one short story per finished mission, shown in the task paper under that mission. [English, Arabic] */
+const LESSONS={
+  cuttings:['We cut a stem from the strawberry plant and planted it in the soil, and we got a new strawberry plant. The plant we took the stem from was not harmed and grew back as it was. A piece of root and a leaf gave us new plants too. This is vegetative reproduction.','قطعنا ساقًا واحدة من نبتة الفراولة وزرعناها في التربة، وبذلك نتجت لدينا نبتة فراولة جديدة. أما النبتة التي أخذنا منها الساق فلم تتأثر وعادت إلى حالتها الطبيعية. ونبتت نباتات جديدة من الجذر والورقة أيضًا. هذا هو التكاثر الخضري.'],
+  slimes:['The Slime King split in two, and each half became a whole slime identical to the first. It needed no second parent. This is division, a kind of asexual reproduction.','انقسم ملك السلايم إلى اثنين، وصار كل واحد منهما سلايمًا كاملًا مطابقًا للأول، ولم يحتج إلى أب ثانٍ. هذا هو الانقسام، وهو نوع من التكاثر اللاجنسي.'],
+  hydra:['A small bud grew on the body of the hydra. When it was ripe we moved it to the pool, and it lived there on its own as a new hydra identical to its parent. This is budding, a kind of asexual reproduction.','نما برعم صغير على جسم الهيدرا، ولما اكتمل نقلناه إلى البركة فعاش فيها وحده وصار هيدرا جديدة مطابقة للأم. هذا هو التبرعم، وهو نوع من التكاثر اللاجنسي.'],
+  breed:['We fed two sheep and they had a lamb. It took its colour from one parent and its horns from the other, so it is not identical to either one. This is sexual reproduction: it needs two parents.','أطعمنا خروفين فوُلد لهما حمل أخذ لونه من أحد أبويه وقرنيه من الآخر، فلم يطابق أيًا منهما تمامًا. هذا هو التكاثر الجنسي، ويحتاج إلى أبوين.'],
+  shield:['The sickness that harms one slime harms them all, because they are identical copies. The sheep are all different, so some fell ill and the rest stayed strong. Being different protects the herd.','المرض الذي يضر سلايمًا واحدًا يضر كل السلايمات لأنها نسخ متطابقة. أما الخراف فمختلفة، لذلك مرض بعضها وبقي غيرها قويًا. التنوع يحمي القطيع.'],
+  parents:['We took each little one home. The strawberry, the slime and the hydra came from one parent and are identical to it: asexual reproduction. The lamb and the chick came from two parents and are not identical to them: sexual reproduction.','أوصلنا كل صغير إلى بيته. الفراولة والسلايم والهيدرا جاءت من أحد الأبوين فقط وتطابقه تمامًا: تكاثر لاجنسي. والحمل والكتكوت جاءا من أبوين ولا يطابقانهما تمامًا: تكاثر جنسي.'],
+  butterfly:['We looked after an egg. A larva came out and ate leaves, then it became a pupa and slept, then a butterfly came out. Four stages, and it changed its shape completely: this is complete metamorphosis.','اعتنينا ببيضة فخرجت منها يرقة أكلت الأوراق، ثم صارت عذراء نائمة، ثم خرجت منها فراشة. أربع مراحل تغيّر فيها شكلها تمامًا: هذا هو التحول الكامل.'],
+  locust:['We followed the little hopper up the tree. It was a nymph that looked like its parents but had no wings. It grew and shed its skin until it was a locust with wings, and it was never a pupa: this is incomplete metamorphosis.','تبعنا القافزة الصغيرة إلى أعلى الشجرة. كانت حورية تشبه أبويها لكن بلا أجنحة، ثم كبرت وبدّلت جلدها حتى صارت جرادة لها أجنحة، ولم تمر بمرحلة العذراء: هذا هو التحول غير الكامل.'],
+  wheel:['We put the stages in order. Complete: egg, larva, pupa, butterfly. Incomplete: egg, nymph, locust. The pupa is only in the complete one.','رتبنا المراحل. التحول الكامل: بيضة ثم يرقة ثم عذراء ثم فراشة. والتحول غير الكامل: بويضة ثم حورية ثم جرادة. مرحلة العذراء توجد في التحول الكامل فقط.'],
+  nests:['We read what was seen in each nest. Butterflies, bees and flies sleep as a pupa, so their change is complete. If the young look like their parents and there is no pupa, the change is incomplete.','قرأنا ما شوهد في كل عش. الفراشة والنحلة والذبابة تمر بمرحلة العذراء، فتحولها كامل. وإذا كان الصغار يشبهون الأبوين ولا توجد عذراء، فالتحول غير كامل.'],
+  flower:['We built a giant flower. The green sepals are at the bottom, the coloured petals are on the outside, the pistil is in the middle and the stamens stand around it.','بنينا زهرة عملاقة: السبلات الخضراء في الأسفل، والبتلات الملونة في الخارج، والكربلة في الوسط، والأسدية حولها.'],
+  pollen:['We took pollen from the stamens of one flower and put it on the pistil of the other, as bees do. Then the fruit began to grow.','أخذنا حبوب اللقاح من أسدية زهرة ووضعناها على كربلة الزهرة الأخرى كما يفعل النحل، فبدأت الثمار تنمو.'],
+  core:['We dug to the centre of the Earth and passed five layers: the solid crust, the solid upper mantle, the lower mantle that is soft like dough, the liquid outer core and the solid inner core.','حفرنا حتى مركز الأرض ومررنا بخمس طبقات: القشرة الأرضية وعليها القارات والمحيطات، والوشاح العلوي وهو صلب، والوشاح السفلي وهو لدن من مواد منصهرة، واللب الخارجي وهو سائل، واللب الداخلي وهو صلب.'],
+  globe:['We built the Earth cut in half and put each layer in its place, from the outside in: crust, upper mantle, lower mantle, outer core, inner core.','بنينا الأرض مقطوعة من النصف ووضعنا كل طبقة في مكانها من الخارج إلى الداخل: القشرة، ثم الوشاح العلوي، ثم الوشاح السفلي، ثم اللب الخارجي، ثم اللب الداخلي.'],
+  plates:['We moved the plates of the Earth. When they came together, mountains formed. When they moved apart, an ocean formed.','حرّكنا صفائح الأرض. لما تقاربت الصفائح تكونت جبال، ولما تباعدت تكوّن محيط.'],
+  spheres:['We woke the four spheres of the Earth: rocks belong to the rock sphere, water to the water sphere, air to the air sphere, and all living things to the living sphere.','أيقظنا أغلفة الأرض الأربعة: الصخور من الغلاف الصخري، والماء من الغلاف المائي، والهواء من الغلاف الجوي، وكل المخلوقات الحية من الغلاف الحيوي.'],
+  volc:['We read a report on each volcano. Active: magma still pours out of it. Dormant: it stopped, but it may erupt again. Extinct: it stopped and is not expected to erupt again.','قرأنا تقرير كل بركان. النشط ما زالت الماجما تندفع منه. والساكن توقف عن الثوران لكنه قد يعود ويثور. والخامد توقف ولا يتوقع أن يثور مرة أخرى.'],
+  lava:['Magma is melted rock inside the Earth. When it came out to the surface it became lava and flowed downhill. We stopped it before it reached the house, and it cooled into new rock.','الماجما صخور منصهرة داخل الأرض، ولما خرجت إلى السطح صارت لابة وجرت نحو الأسفل. أوقفناها قبل أن تصل إلى البيت، ثم بردت وصارت صخرًا جديدًا.'],
+  quake:['We built a tower with strong blocks, a wide base and a light top, and it survived the earthquake. That is why buildings need safety rules.','بنينا برجًا بمكعبات قوية وقاعدة واسعة وأعلى خفيف، فصمد أمام الزلزال. لذلك توضع مواصفات للأبنية.'],
+  drill:['We put up the safety signs, and when the ground shook we did what they say: get down, take cover under something strong, and hold on until the shaking stops.','علّقنا لافتات السلامة، ولما اهتزت الأرض فعلنا ما تقوله: انخفضنا إلى الأرض، واحتمينا تحت شيء متين، وتمسّكنا حتى توقفت الهزة.'],
+  tsunami:['An earthquake under the sea made a huge wave: a tsunami. We took everyone up to high ground before it came, and they were all safe.','حدث زلزال في قاع البحر فنتجت عنه موجة ضخمة هي التسونامي. أخذنا الجميع إلى مكان مرتفع قبل وصولها، فنجوا كلهم.'],
+  gates:['We let nature break the rocks. Roots, freezing water and heat then cold broke them into smaller pieces of the same rock: physical weathering. Acid rain and groundwater with chemicals changed what the rock is made of: chemical weathering.','تركنا الطبيعة تكسر الصخور. الجذور وتجمد الماء والحر ثم البرد كسرتها إلى قطع أصغر من الصخر نفسه: تجوية فيزيائية. والأمطار الحمضية والمياه الجوفية المحملة بمواد كيميائية غيّرت مادة الصخر: تجوية كيميائية.'],
+  kinds:['We looked at the pieces. If it is still the same rock but smaller, that is physical weathering. If it became a different material, that is chemical weathering.','نظرنا إلى القطع. إذا بقي الصخر نفسه لكنه أصغر، فهذه تجوية فيزيائية. وإذا صار مادة جديدة، فهذه تجوية كيميائية.'],
+  erosion:['We set four movers free: wind, moving water, glaciers and gravity. Each one carried sand and rocks from one place to another. This is erosion.','أطلقنا أربعة عوامل: الرياح والمياه المتحركة والجليديات والجاذبية الأرضية. نقل كل عامل منها الرمال والصخور من مكان لآخر. هذه هي التعرية.'],
+  soil:['We built the soil layer by layer. Horizon A on top is topsoil with humus and roots, horizon B is subsoil with broken rock and a little humus, and horizon C at the bottom is large rocks.','أعدنا بناء التربة. في الأعلى النطاق أ: تربة سطحية فيها معظم الدبال وجذور النباتات. وفي الوسط النطاق ب: تربة تحت سطحية فيها صخور مفتتة وقليل من الدبال. وفي الأسفل النطاق ج: صخور كبيرة.'],
+  farm:['We protected the soil. Windbreaks stopped the wind, the terrace stopped the running water, and changing the crops and adding fertilizer gave the soil its food back.','حافظنا على التربة. مصدات الرياح أوقفت الريح، والمصطبة أوقفت المياه الجارية، والدورة الزراعية والتسميد أعادا إلى التربة غذاءها.'],
+};
 
 let last=performance.now(),acc=0,slow=0,frames=0;
 const sunUp=()=>{const y=Math.sin(time*6.283);daylight=clamp(y*2.6+.42,0,1)*(ep?1-gloomy*.55:1);if(ep&&S.nw)daylight=.6;};
@@ -2357,7 +2388,7 @@ function frame(now){
       if(ac)[67,72,76,79].forEach((m,i)=>tone(hz(m),1.2,{t:ac.currentTime+i*.15,v:.1,type:'triangle',wet:1}));}
     const p=mine(dt);$('prog').style.background=p?`conic-gradient(#ffd66b ${p*360}deg,#0004 0)`:'none';
     swing=Math.max(0,swing-dt*5);shake=Math.max(0,shake-dt*1.6);
-    if((acc+=dt)>.2){acc=0;hud();}if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';
+    if((acc+=dt)>.2){acc=0;hud();stackTop();}if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';
     music();ambience(dt);
     if(++frames>40){slow=slow*.95+raw*.05;if(slow>.034&&scale>.55){scale-=.1;slow=.022;frames=0;}else if(slow<.018&&scale<1){scale=Math.min(1,scale+.1);slow=.022;frames=0;}}
   }else sunUp();
