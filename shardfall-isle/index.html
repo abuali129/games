@@ -1256,7 +1256,7 @@ const RAB0=[{x:52,z:80,c:1,big:1,ear:0},{x:56,z:83,c:0,big:1,ear:1},{x:60,z:80,c
 const LAMBS=[{c:1,ear:1},{c:2,ear:1}],wantRab=()=>LAMBS[Math.min(S.lb||0,LAMBS.length-1)];
 const pairRab=()=>[S.rb.findIndex(r=>r.o&&r.c===wantRab().c),S.rb.findIndex(r=>r.o&&r.ear)];
 const RCOL=()=>[L2('white','أبيض'),L2('pink','وردي'),L2('black','أسود')];
-const drawRab=(r,t,x=r.x,z=r.z,sick=0)=>{const g=Math.min(1,r.g),s=(.4+.6*g)*(r.big?1.5:.8),w=Math.sin(t*3+r.x)*.18*(sick?0:1),k=r.ear?.3+.7*g:.01;put3('sheep'+r.c,place3(x+.5,r.y||gy()+1,z+.5,r.x*2.3+Math.sin(t*.3+r.z),s,s*(sick?.6:1)),{tint:sick?[.55,.75,.35]:undefined,pose:{head:[.12+Math.sin(t*1.1+r.z)*.2,Math.sin(t*.7+r.x)*.3,0],horn:[.12+Math.sin(t*1.1+r.z)*.2,Math.sin(t*.7+r.x)*.3,0,k],legL:[w,0,0],legR:[-w,0,0],armL:[-w,0,0],armR:[w,0,0]}});};
+const drawRab=(r,t,x=r.x,z=r.z,sick=0,yaw)=>{const g=Math.min(1,r.g),s=(.4+.6*g)*(r.big?1.5:.8),w=Math.sin(t*3+r.x)*.18*(yaw===undefined?1:3),k=r.ear?.3+.7*g:.01;put3('sheep'+r.c,place3(x+.5,r.y||gy()+1,z+.5,yaw===undefined?r.x*2.3+Math.sin(t*.3+r.z):yaw,s,s*(1-sick*.1)),{tint:sick?[1-sick*.25,1-sick*.5,1+sick*.15]:undefined,pose:{head:[.12+sick*.4+Math.sin(t*1.1+r.z)*.2,Math.sin(t*.7+r.x)*.3,0],horn:[.12+sick*.4+Math.sin(t*1.1+r.z)*.2,Math.sin(t*.7+r.x)*.3,0,k],legL:[w,0,0],legR:[-w,0,0],armL:[-w,0,0],armR:[w,0,0]}});};
 /* the infected pools: one bud of the hydra heals each of them */
 const INF=[[33,54],[37,19],[22,48],[19,31]],infOf=()=>needOf(EPISODES[1].quests[2]),healed=i=>q>2||!!(S.inf&&S.inf[i]);
 SORT.parents={bins:[{id:'one',home:1,h:2.6,x:78,z:76,name:['One parent (asexual)','أحد الأبوين فقط: تكاثر لاجنسي']},{id:'two',home:1,h:2.6,x:86,z:76,name:['Two parents (sexual)','أبوان: تكاثر جنسي']}],toks:[
@@ -1272,25 +1272,25 @@ const wetNear=(x,z)=>{for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(get(x+i,gy(
 EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['The copy farm','مزرعة النسخ'],sky:{rain:.4},
   intro:['One strawberry plant is left on the green island. Can one plant feed everyone?','بقيت نبتة فراولة واحدة في الجزيرة الخضراء. هل تكفي نبتة واحدة الجميع؟'],
   end:['The Slime King is free, the infection is over and the farm is alive again! Copies grow fast, and different ones stay strong together. The island needs both.','تحرر ملك السلايم، وانتهت العدوى، وعادت الحياة إلى المزرعة! النسخ تتكاثر بسرعة، والمختلفون يصمدون معًا. والجزيرة تحتاج إلى الاثنين.'],
-  zones:[[56,32,9],[81,50,8],[34,36,8],[56,80,8],[53,70,6],[82,73,9],[69,88,4],...INF.map(p=>[...p,3])],
+  zones:[[56,32,9],[81,50,8],[34,36,8],[56,80,8],[53,70,6],[82,73,9],[69,88,4],[69,61,6],...INF.map(p=>[...p,3])],
   stamp(){const y=gy();for(const[x,z]of PLOTS()){put(x,y,z,DIRT);put(x,y+1,z,AIR);}
     fill(75,y,44,87,y,56,(x,_,z)=>x===75||x===87||z===44||z===56?BRICK:GRASS);for(let i=0;i<8;i++){const[x,z]=SLP(i);put(x,y,z,GLASS);put(x,y-1,z,LAMP);}
     for(let x=27;x<=41;x++)for(let z=29;z<=43;z++){const d=hyp(x-34,z-36);const n=d<4.4?3:d<5.4?2:d<6.5?1:0;/* a bowl with steps, so nobody is stuck in it */if(n){for(let j=0;j<n;j++)put(x,y-j,z,AIR);put(x,y-n,z,SAND);}}for(const[x,z]of ROCKS)fill(x,y-2,z,x,y,z,STONE);
     for(const[x,z]of INF)for(let i=-1;i<2;i++)for(let k=-1;k<2;k++)if(!i||!k){put(x+i,y,z+k,WATER);put(x+i,y-1,z+k,SAND);}
     for(let x=48;x<=64;x++)for(let z=74;z<=86;z++)if(x===48||x===64||z===74||z===86)if(!(x===56&&z===74))put(x,y+1,z,LEAF);
-    /* a broken portal nobody can explain yet */{const no=brokenOf().map(c=>c.join());for(const[x,j,z,b]of frameOf(PT))if(!no.includes([x,j,z].join()))put(x,j,z,b);}},
+    shelterStamp();/* a broken portal nobody can explain yet */{const no=brokenOf().map(c=>c.join());for(const[x,j,z,b]of frameOf(PT))if(!no.includes([x,j,z].join()))put(x,j,z,b);}},
   init(){S.pl=[0,1,2].map(k=>({x:MX-4+k*4,z:MX-29,k,g:1,w:1}));S.sl=[{g:1,cd:0}];S.hy=[{r:0,b:0}];S.inf={};S.rb=RAB0.map(r=>({...r,g:1,o:1}));},
   tick(dt){for(const p of S.pl)if(p.g<1)p.g=Math.min(1,p.g+dt*(owns(HAT)?2:1)/(p.wet?9:18));for(const s of S.sl){s.cd=Math.max(0,s.cd-dt);s.g=Math.min(1,s.g+dt/3);}for(const r of S.rb)r.g=Math.min(1,r.g+dt/6);},
   draw(t){for(const p of S.pl){const s=.3+.7*p.g;put3(PLANTS[p.k][0],place3(p.x+.5,gy()+1,p.z+.5,p.w?0:p.x,s*1.55),{pose:p.g<1?{armL:[0,0,0,.01],head:[0,0,0,p.g]}:{},far:46});}
-    slimeDraw(t);if((q>1||S.sw)&&!S.shieldT)slimeKing(81.5,gy()+1,54,Math.sin(t*.4)*.6,1.15,t);if(q>1||S.sw)S.sl.forEach((s,i)=>{const[x,z]=SLP(i),h=Math.abs(Math.sin(t*2.4+i*.4)),q=.5+.5*s.g;if(S.shieldT&&S.pick==='rab'&&S.shieldT>3)return put3('cube',place3(x+.5,gy()+1,z+.5,i,q*.9,q*.3),{tint:[.45,.45,.4]});put3('cube',place3(x+.5,gy()+1+h*.25,z+.5,2+Math.sin(t*.5)*.4,q*(.8-h*.08),q*(.7+h*.14)));});
+    slimeDraw(t);if(q>1||S.sw)slimesDraw(t);
     /* the healthy hydra with its bud, and the infected pools */
     {const[x,z]=ROCKS[0],y=S.hy[0],up=q>1||S.sw,b=Math.min(1,.15+Math.max(0,y.b));if(up){put3('hydra',place3(x+.5,gy()+1,z+.5,x,1.25),{pose:{head:[Math.sin(t+x)*.1,t*.2,0]}});if(q===2)put3('hydra',mul(place3(x+.5,gy()+1.6,z+.5,x,.6*b*(y.b>=1?1+Math.sin(t*6)*.05:1)),spin([0,0,0],0,0,-1.1)));}
       for(let i=0;i<infOf();i++){const[a,c]=INF[i];if(healed(i))put3('hydra',place3(a+.5,gy()+.9,c+.5,a,.85),{pose:{head:[Math.sin(t+a)*.1,t*.2,0]}});else for(let k=0;k<5;k++)put3('cloud',place3(a+.5+Math.cos(k*1.26+t*.2)*2.1,gy()+1.2+Math.sin(t+k)*.25,c+.5+Math.sin(k*1.26+t*.2)*2.1,k,.9),{tint:[.5,.2,.6],far:60});}}
-    S.rb.forEach((r,i)=>drawRab(r,t,r.x,r.z,S.shieldT>3&&S.pick==='slm'&&i%3===0));
+    sheepDraw(t);
     /* the two parents to feed stand in a gold ring under a bouncing arrow; a fed one keeps only its heart */
     if(cur()&&cur().id==='breed'&&qs===1&&!shut())for(const i of pairRab()){const r=S.rb[i];if(!r||S.love===i)continue;put3('mark',place3(r.x+.5,gy()+1.03,r.z+.5,t*.8,1),{glow:1,far:60});put3('arrow',place3(r.x+.5,gy()+3.7+Math.abs(Math.sin(t*3))*.5,r.z+.5,t*1.5,1),{glow:1,far:60});}
-    if(S.shieldT){const k=clamp(S.shieldT/5,0,1),rx=S.pick==='slm';for(let i=0;i<9;i++)put3('cloud',place3((rx?48:73)+k*16+Math.sin(i*2)*3,gy()+3+Math.sin(t+i)*.4,(rx?80:50)-4+i,t*.3+i,1.5),{tint:[.55,.3,.65]});}},
-  boxes(A,t){if(S.shieldT){const[x,z]=S.pick==='slm'?[81,50]:[56,80];for(let i=0;i<26;i++){const a=i/26*6.283;box(A,x+.5+Math.cos(a+t*.3)*8.4,gy()+1,z+.5+Math.sin(a+t*.3)*8.4,.18,3.4,.18,0,13);}}
+    herdDraw(t);},
+  boxes(A,t){
     for(let i=0;i<infOf();i++)if(!healed(i)){const[x,z]=INF[i];for(let a=-3;a<=3;a++)for(let c=-3;c<=3;c++)if(hyp(a,c)<3.3&&!solid(get(x+a,gy()+1,z+c)))box(A,x+a+.5,gy()+(Math.abs(a)+Math.abs(c)<2?.88:.99),z+c+.5,1,.05+rnd(x+a,z+c,9)*.05,1,0,42);}},
   quests:[
   {id:'cuttings',icon:'🌱',need:[3,6,9],reward:{[LAMP]:4,[GLASS]:8},done(){say(L2('New plants from a stem, a root and a leaf: that is vegetative reproduction.','نباتات جديدة من ساق وجذر وورقة: هذا هو التكاثر الخضري.'),8);},count(){const n=needOf(this)/3;return[0,1,2].reduce((a,k)=>a+Math.min(n,grownOf(k)),0);},
@@ -1329,13 +1329,10 @@ EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['Th
       say(L2('A lamb! Its colour comes from one parent and its horns from the other.','وُلد حمل! أخذ لونه من أحد أبويه وقرنيه من الآخر.'),5);store();}};}).concat([{x:53.5,y:gy()+1.8,z:72.5,h:2.6,far:24,label:'⭐ '+L2('We want a lamb like this','نريد حملًا مثل هذا')}]);},
     draw(t,on){if(on){put3('altar',place3(53.5,gy()+1,72.5,0,1.5));put3('sheep'+wantRab().c,place3(53.5,gy()+1.95,72.5,t*.8,.95),{pose:{horn:[0,0,0,1]}});}},
     done(){say(L2('Two parents, so the lamb is not a copy of either one. That is sexual reproduction.','للحمل أبوان، فهو لا يطابق أيًا منهما. هذا هو التكاثر الجنسي.'),8);}},
-  {id:'shield',icon:'🛡️',need:[1,1,1],reward:{[INGOT]:4,[BRICK]:20},count:()=>S.saved||0,target:()=>[68,0,64],start(){S.shieldT=0;S.pick=null;S.saved=0;},
-    name:()=>L2('One shield, two herds. Choose!','درع واحد وقطيعان. اختر!'),
-    text:()=>L2(`A sickness is coming and there is one shield. The slimes are exact copies, the sheep all differ. Whom will you cover?`,`مرض قادم ويوجد درع واحد! السلايمات نسخ متطابقة، والخراف كلها مختلفة. من ستحمي؟`),
-    tick(dt){if(!S.shieldT)return;S.shieldT+=dt;if(S.shieldT>6.5){if(S.pick==='slm'){S.saved=1;S.shieldT=0;say(L2('Two sheep felt ill, but the others stayed strong and nursed them. Being different saved the herd!','مرض بعض الخراف، لكن بقيتها ظلت قوية واعتنت بها. التنوع أنقذ القطيع!'),8);}
-      else{S.shieldT=0;S.pick=null;S.miss=(S.miss||0)+1;oops();say(L2('Oh no, every slime fell ill at once! They are all the same, so what harms one harms all. Time turns back... choose again.','يا إلهي، مرضت كل السلايمات معًا! هي متطابقة، فما يضر واحدًا يضرها كلها. عاد الوقت إلى الوراء... اختر من جديد.'),9);}}},
-    spots(){return S.shieldT?[]:[['slm',65,62,L2('Shield the slimes (all the same)','احمِ السلايمات (كلها متطابقة)')],['rab',71,66,L2('Shield the sheep (all different)','احمِ الخراف (كلها مختلفة)')]].map(([p,x,z,l])=>lever(x,z,l,()=>{S.pick=p;S.shieldT=.01;smp('latch',.8);tone(300,.8,{to:900,v:.1,wet:1});say(L2('The shield is up. The wind is coming!','ارتفع الدرع. الريح قادمة!'),4);},{icon:'🛡️',y:ground(x,z)+1}));},
-    draw(t,on){if(on&&!S.shieldT)for(const[x,z]of[[65,62],[71,66]])put3('lever',place3(x+.5,ground(x,z)+1,z+.5,0),{pose:{arm:[0,0,.4]}});}},
+  /* the mission itself is in src/shelter.js */
+  {id:'shield',icon:'🛡️',need:[1,1,1],reward:{[INGOT]:4,[BRICK]:20},count:()=>S.saved||0,target:()=>herdTarget(),start(){S.sh=newHerd();S.saved=0;S.fl=0;HP={};TRAIL=[];},name:()=>herdName(),tip:()=>herdTip(),
+    text:()=>L2(`An infection is coming, and the shelter has room for one herd only! The slimes are identical copies, the sheep are all different. Which herd will you shelter?`,`عدوى قادمة، والملجأ لا يتسع إلا لقطيع واحد! السلايمات نسخ متطابقة، والخراف كلها مختلفة. أي قطيع ستُدخل؟`),
+    tick(dt){herdTick(dt);},spots:()=>herdSpots(),done(){herdDone();}},
   sortQ('parents',{id:'parents',icon:'🏡',reward:{[CRYSTAL]:4,[LAMP]:6},name:()=>L2('Take the little ones home','أوصل الصغار إلى بيوتهم'),done(){fireworks(16);},
     text:()=>L2(`One house is for those from a single parent, the other for those with two. Take each little one home.`,`بيت لمن جاء من أحد الأبوين فقط، وبيت لمن له أبوان. أوصل كل صغير إلى بيته.`)}),
   {id:'raid',icon:'🌀',need:[1,1,1],reward:{[CRYSTAL]:5,[INGOT]:5,[LAMP]:6},count:()=>raidCount(),target:()=>raidTarget(),start:raidStart,plan:()=>raidPlan(),name:()=>raidName(),tip:()=>raidTip(),tick:dt=>raidTick(dt),spots:()=>raidSpots(),
@@ -1930,7 +1927,7 @@ function dangerDraw(t){
       :m.k==='stinger'?{armL:[0,0,Math.sin(m.t*50)*.6],armR:[0,0,-Math.sin(m.t*50)*.6]}
       :K.kids?{armL:[T?-2.7:L*.6,0,0],armR:[T?-2.7:-L*.6,0,0],legL:[-L*.6,0,0],legR:[L*.6,0,0],head:[nod,0,0]}:{};
     const blink2=m.fz>0&&Math.sin(m.fz*m.fz*22)>0;
-    put3(m.k,place3(m.x,m.y,m.z,m.k==='cage'?0:m.a+Math.PI+(D?Math.sin(t*3)*.4:0),s,sy),{tint:m.ice>0?[.5,.85,1.6]:m.sick?[.95,.6,1.25]:blink2?[3,3,3]:m.k==='stinger'&&m.mad>0?[1.3,.6,.5]:undefined,flash:m.flash>0?.6:0,pose,r:3+m.s,far:60});
+    put3(m.k,place3(m.x,m.y,m.z,m.k==='cage'?0:m.a+Math.PI+(D?Math.sin(t*3)*.4:0),s,sy),{tint:m.ice>0?[.5,.85,1.6]:m.sick?m.k==='cube'?VIOL:[.95,.6,1.25]:blink2?[3,3,3]:m.k==='stinger'&&m.mad>0?[1.3,.6,.5]:undefined,flash:m.flash>0?.6:0,pose,r:3+m.s,far:60});
     if(m.k==='cage')put3(m.mk,place3(m.x,m.y+.22,m.z,t*4,.3),{});
     if(m.fire)put3('flame',place3(m.x,m.y+hh2(m)*.45,m.z,t*5,1.1));
     if(m.boss&&m.k==='cube')put3('crown',place3(m.x,m.y+.87*sy,m.z,m.a+Math.PI,s*.8));
@@ -2007,7 +2004,7 @@ const LOCKS={
   slimes:{kind:'show',x:81,z:50,r:9,look:'wood',sign:['Farmers only!','للمزارعين فقط!'],how:['Show your farmer\'s scythe at the sign','أظهر منجل المزارع عند اللافتة']},
   hydra:{kind:'jump',x:34,z:36,r:9,look:'hedge',sign:['The high hedge','السياج العالي'],how:['Jump over the hedge with your slime boots','اقفز فوق السياج بحذاء السلايم']},
   breed:{kind:'walk',x:56,z:80,r:9,look:'fog',sign:['Poison fog!','ضباب سام!'],how:['Walk through. The hydra heart protects you','امشِ داخل الضباب، قلب الهيدرا يحميك']},
-  shield:{kind:'use',x:68,z:64,r:6,look:'wood',sign:['Opens only to the horn','لا يفتح إلا لصوت البوق'],how:['Blow the herd horn here','انفخ في بوق القطيع هنا']},
+  shield:{kind:'use',x:69,z:61,r:6,look:'wood',sign:['Opens only to the horn','لا يفتح إلا لصوت البوق'],how:['Blow the herd horn here','انفخ في بوق القطيع هنا']},
   parents:{kind:'guard',x:82,z:73,r:10,look:'rock',foes:['skeleton','zombie','skeleton'],sign:['Archers guard this place','الرماة يحرسون هذا المكان'],how:['Beat the guards. Your shield stops their arrows','اهزم الحراس، ودرعك يصد سهامهم']},
   locust:{kind:'lift',x:82,z:56,r:8,look:'hedge',sign:['No door here','لا يوجد باب هنا'],how:['Stand in the wind and glide over the wall','قف في تيار الهواء وطر فوق السياج']},
   wheel:{kind:'jump',x:34,z:37,r:10.5,look:'rock',sign:['The high wall','الجدار العالي'],how:['Jump twice to get over','اقفز قفزتين لتعبر فوقه']},
@@ -2148,7 +2145,7 @@ const STEPS={
   cuttings:k=>PLANTS.map((p,i)=>tick3(grownOf(i),needOf(k)/3,p[1]+' '+[L2('from a stem','من الساق'),L2('from a root','من الجذر'),L2('from a leaf','من الورقة')][i])),
   raid:()=>raidSteps(),
   slimes:()=>[[L2('Wake the Slime King','أيقظ ملك السلايم'),!!(S.sf||S.cs||S.sw)],[L2('Cut every copy with the scythe','احصد كل النسخ بالمنجل'),!!S.sw]],hydra:k=>[tick3(k.count(),needOf(k),L2('Infected pools healed with a cleansing bud','برك مصابة عالجها برعم التطهير'))],
-  breed:()=>[[L2('Feed the two glowing sheep to get the lamb on the stand','أطعم الخروفين المضيئين لتحصل على الحمل الذي على المنصة'),(S.lb||0)>=needOf(QUESTS.find(k=>k.id==='breed'))]],shield:()=>[[L2('Shield the right herd','احمِ القطيع المناسب'),!!S.saved]],
+  breed:()=>[[L2('Feed the two glowing sheep to get the lamb on the stand','أطعم الخروفين المضيئين لتحصل على الحمل الذي على المنصة'),(S.lb||0)>=needOf(QUESTS.find(k=>k.id==='breed'))]],shield:()=>herdSteps(),
   butterfly:k=>S.cat.slice(0,3).map((c,i)=>[L2('Little one ','الصغير ')+(i+1)+': '+[L2('egg','بيضة'),L2('larva','يرقة'),L2('pupa','عذراء'),L2('butterfly','فراشة')][c.st],c.st===3]).sort((a,b)=>b[1]-a[1]).slice(0,needOf(k)),
   locust:()=>[1,2,3].map(i=>[[L2('Find the egg','اعثر على البويضة'),L2('Reach the nymph','صِل إلى الحورية'),L2('Reach the bigger nymph','صِل إلى الحورية الأكبر')][i-1],S.loc.i>=i]),
   flower:blocksOf,globe:blocksOf,soil:blocksOf,pollen:k=>[tick3(S.pol.n,k.need[band],L2('Flowers pollinated','أزهار تلقّحت'))],
@@ -2242,9 +2239,10 @@ function nwTick(dt){
   /* the freed Slime King pays back his debt: he divides, and all his copies jump on the giant */
   const b=S.bossOn&&foes.find(f=>f.boss);if(!b)S.al=null;
   else if(!S.al&&b.hp<b.max*.65){S.al={t:0,n:1,j:5};smp('bubble',1);chime([72,76,79,84]);brief('👑',L2('The Slime King is here to help!','جاء ملك السلايم ليساعدك!'),L2('You freed him, so he came through the portal after you. He divides: 1, 2, 4! When they jump on the giant, hit him!','لأنك حررته، تبعك عبر البوابة. إنه ينقسم: 1 ثم 2 ثم 4! عندما يقفزون على العملاق اضربه!'),7);}
+  turnedTick(b);
   if(S.al){const A=S.al;A.t+=dt;const n=A.t>3.4?4:A.t>1.7?2:1;if(n!==A.n){A.n=n;smp('bubble',.9);chime([60+n*3,67+n*3]);}if((A.j-=dt)<0&&b.st!=='leap'){A.j=by([7,8,9]);A.h=.6;b.st='dizzy';b.dizzy=by([4.5,3.4,2.8]);b.flash=.2;smp('gloomhit',.8);shake=.3;burst(b.x,b.y+2,b.z,0,24,5,.16);say(L2('⭐ They hold him! Hit now!','⭐ أمسكوا به! اضرب الآن!'),2.5);}A.h=Math.max(0,(A.h||0)-dt);}
   /* when he falls the ground gets well again, ring by ring */
-  if(S.won&&S.cl===undefined){S.cl=0;for(const[x,y,z,c]of frameOf(EX))setBlock(x,y,z,c);brief('🌱',L2('The infection is over!','انتهت العدوى!'),L2('Look, the ground is turning green again. A portal opened beside the throne. Take your things home!','انظر، عادت الأرض خضراء! وانفتحت بوابة قرب العرش. عد بأشيائك إلى مزرعتك!'),10);store();}
+  if(S.won&&S.cl===undefined){S.cl=0;for(const[x,y,z,c]of frameOf(EX))setBlock(x,y,z,c);brief('🌱',L2('The infection is over!','انتهت العدوى!'),L2('Look, the ground is turning green again. A portal opened beside the throne. Take your things home!','انظر، عادت الأرض خضراء! وانفتحت بوابة قرب العرش. عد بأشيائك إلى مزرعتك!'),10);if(S.fl)say(L2('The infected slimes are well and good again!','شُفيت السلايمات المصابة وعادت طيبة!'),7);store();}
   if(S.cl!==undefined&&S.cl<13&&(S.ct=(S.ct||0)-dt)<0){S.ct=.35;const[x,z]=NZ[4],r=S.cl++;for(let i=-13;i<=13;i++)for(let k=-13;k<=13;k++){const d=hyp(i,k);if(d<r||d>=r+1)continue;let y=gy();if(get(x+i,y,z+k)===OLD&&get(x+i,y+1,z+k)===AIR){setBlock(x+i,y,z+k,GRASS);if(rnd(x+i,z+k,67)<.16)setBlock(x+i,y+1,z+k,rnd(x+i,z+k,68)<.4?FLOWER:TUFT);}}tone(400+r*40,.2,{to:600+r*40,v:.06,wet:1});}
 }
 function openBox(i){const[x,z]=BXS[i];S.bx[i]=1;const l=S.lt[i]||{};for(const id in l)gain(+id,l[id]);gain(CRYSTAL,1);gain(APPLE,1);smp('latch',.7);smp('creak',.6,{t:.15});smp('coins',.8,{t:.4});burst(x+.5,gy()+1.8,z+.5,10,30,7,.12,{g:9});drawBar();const n=boxesN();
@@ -2273,7 +2271,7 @@ function nwDraw(t){const g=gy()+1;
   /* he sits on his throne until you call him */
   if(danger()&&!S.won&&!foes.some(f=>f.boss)){const up=boxesN()===3,n=up?Math.sin(t*2)*.08:.5+Math.sin(t*1.2)*.05;put3('plague',place3(56.5,g+.75,17.4,0,2.1),{far:90,r:6,pose:{head:[n,0,0],legL:[-1.4,0,.1],legR:[-1.4,0,-.1],armL:[-.35,0,0],armR:[-.35,0,0]}});put3('crown',place3(56.5,g+4.1-(up?0:.15),17.4,0,1),{far:90});}
   const b=foes.find(f=>f.boss),A=S.al;if(A&&b)for(let i=0;i<A.n;i++){const a=i/A.n*6.283+t*.5,r=A.h>0?.8:3.2,y=A.h>0?b.y+2.4:g+Math.abs(Math.sin(t*5+i))*.6;slimeKing(b.x+Math.cos(a)*r,y,b.z+Math.sin(a)*r,-a-1.57,A.n===1?1:.75,t+i);}
-  if(S.won)slimeKing(60.5,g,29.5,2.6,1.1,t);}
+  if(S.won){slimeKing(60.5,g,29.5,2.6,1.1,t);/* the turned slimes are well again */if(S.fl)for(let i=0;i<6;i++)slimeOne(61.5+(i%3)*1.4,g,30.5+(i/3|0)*1.4,i,t);}}
 /* the shining sheet inside a portal */
 function doorBoxes(A,t){for(const[x,z]of doorsHere()){for(let i=0;i<2;i++)for(let j=0;j<3;j++)box(A,x+i+.5,gy()+1+j,z+.5+Math.sin(t*2+i+j)*.05,1,1,.12,0,47,1.6,(t*.09+i*.3)%1,(t*.13+j*.3)%1,.6);if(Math.random()<.35)burst(x+1+(Math.random()-.5)*2,gy()+1+Math.random()*3,z+.5,47,1,1.6,.1,{g:-1});}}
 
@@ -2343,13 +2341,132 @@ function houseDraw(t){const n=lang==='ar'?0:1,l='AE'[n];for(const id in PLACES){
   /* readable from the front and from behind */put3(s,place3(c,topOf(h),z,front===(h.f>0)?0:Math.PI),{far:80,r:5});
   if(h.b){signMesh('sb'+id+l,[h.b+l],['fffbe6','fff3c8','ffeaa8','ffe08a'],'3a2410',h.hw===3?.052:.045,SIGNB);put3('sb'+id+l,place3(c,gy()+4.2,h.z+.5+h.f*(h.st==='hive'?.66:.6),h.f>0?0:Math.PI),{far:60,r:5});}
   if(h.smoke)for(let i=0;i<4*h.smoke;i++){const k=(t*.16+i*.25)%1;put3('cloud',place3(c+Math.sin(i*3+t*.3)*k,gy()+7+k*4,z-h.f*(.8+k),t*.2+i,(.4+k*.9)*(h.smoke<1?.6:1)),{tint:h.smoke<1?[.8,.8,.82]:[.42,.38,.4],far:70});}}}
+/* ---------- island 1, mission 5: one shelter, two herds, and an infection on its way ----------
+   The child leads one herd into the shelter and shuts the door. Then the infection comes over the farm:
+   slimes sheltered -> a few of the sheep (all different) catch it; each goes to the isolation room and recovers there;
+   sheep sheltered  -> every slime (all identical) catches it and turns into a follower. They fight beside the Infection King in the raid (S.fl).
+                       One slime was far away: carried to the clean pond it divides 1-2-4-8.
+   Both ways finish the mission. S.sh={s:0 choose|1 the infection comes|2 after it, g:herd that follows, pick:herd in the shelter, t, k:{sheep:{h:health,iso}}, fs:sheep that follows, v:lone slime planted, n,nt} */
+const SHB=[69,58],ISO=[50,65],HIDE=[63,28],SHORE=[41,36],MEAD=[81,50],FLOCK=[56,80];
+const herdOn=()=>ep===1&&qs===1&&!!cur()&&cur().id==='shield'&&!shut();
+const newHerd=()=>({s:0,g:null,t:0,k:{}});
+/* buildings: glass front to see the animals, a door three blocks wide */
+const doorOf=([x,z],w)=>{const o=[];for(let i=-w;i<=w;i++)for(let j=1;j<4;j++)o.push([x+i,gy()+j,z]);return o;};
+function shelterStamp(){const y=gy();
+  const hut=([x,z],hw,deep,wall,roof,dw)=>{for(let i=-hw-2;i<=hw+2;i++)for(let k=-3;k<=deep+1;k++){for(let j=1;j<12;j++)put(x+i,y+j,z+k,AIR);if(!solid(get(x+i,y,z+k)))put(x+i,y,z+k,GRASS);}
+    for(let i=-hw;i<=hw;i++)for(let k=0;k<=deep;k++){const cx=Math.abs(i)===hw,e=k===0||k===deep;put(x+i,y,z+k,PLANK);
+      for(let j=1;j<4;j++)if(cx||e)put(x+i,y+j,z+k,k===0&&Math.abs(i)<=dw?AIR:cx&&e?WOOD:j===2||hw===2&&j>1?GLASS:wall);put(x+i,y+4,z+k,roof);if(!cx&&!e)put(x+i,y+5,z+k,roof);}
+    put(x,y+4,z+(deep>>1),LAMP);for(let i=-dw;i<=dw;i++)put(x+i,y,z-1,STONE);};
+  hut(SHB,3,5,BRICK,STONE,1);hut(ISO,2,4,SNOW,SNOW,1);
+  /* the lone slime sits behind a bush */for(const[a,b]of[[1,0],[0,-1],[1,-1],[-1,-1]])if(get(HIDE[0]+a,y+1,HIDE[1]+b)!==LEAF)put(HIDE[0]+a,y+1,HIDE[1]+b,LEAF);}
+/* block letters on the roofs, like the other buildings; made with tests/bake.js, bold 20px Tahoma */
+Object.assign(WORDS,{"shA":"53 25loqxqmb5s 1uil7nryjuo 2b58ikpy6tc 0 25lorv19lu7 25lorv19lu7 25lorv19lu7 25lorv19lu7 25lorv19lu7 25lorv19lu7 26z6onv9j2n 26zhfdzss0f 26zkhvsmg9b 25n8oep50pb 25mgm6zzv7z 2b8bxsljlcf 2gosa7pa2dr 2gosa7pa2dr 18bt3fzdyj3 m39tzo55an 0 0 163bqi51c","isA":"48 6krpilsf 6krpilsf 6krpilsf 6krpilsf 6krpilsf 6krpilsf 6kyehgi7 2fhh42yrwv 2fhh45grf3 2fhhksiken 2fhhbuklhr 2lwzmx58lr 2rrga4ei8f 2rr0hvi2dr 1dv2l4o3gv ouinf8pov 7v0hudc 7twjgu8 7romps0 7ed67eo","shE":"54 173ymqd7fnk 2g5aqslkow0 2ay7ymsyayo 2877daa8enz 2bbgcl8r22n 2g5vjsljewo lza0uvm660 5cmpxxmj7c 4ds8b1ile0o 4ovbmn4hooo 2ghv0lf7j20 17szs03ps8o","isE":"64 3empskzcttc74 3empskzg5ogsg 3empskzg3hszk 3ivluma1fgjcu 3nbw8d6hh84cf 3mtpi7g5hxofb 3n4qvcfegc2cn 3iygvfs0zmjfr 3f5qnuuqzak13 3mjur2bayszxj 3nd4ks71gf8iv 3iy2jf03o1p0n"});
+function hutSigns(){const l=lang==='ar'?'A':'E';for(const[k,at,d,h,col,dark,sz]of[['sh',SHB,2.5,6.15,GOLD,'4a2c08',.105],['is',ISO,2,6.15,PINK,'52183a',.085]]){const z=at[1]+.5+d;signMesh('hs'+k+l,[k+l],col,dark,sz);put3('hs'+k+l,place3(at[0]+.5,gy()+h,z,P.z<z?Math.PI:0),{far:80,r:5});}}
+const inHut=([x,z],hw,deep)=>Math.abs(P.x-x-.5)<hw+.5&&P.z>z-.4&&P.z<z+deep+.5&&P.y<gy()+4;
+function hutDoor(at,shutIt){const D=at===ISO?GLASS:PLANK;/* glass, to watch them recover */if(shutIt&&inHut(at,at===SHB?3:2,at===SHB?5:4))bring(at[0],at[1]-3,gy()+1.05);for(const[x,y,z]of doorOf(at,1)){const b=get(x,y,z);if(shutIt?b===AIR:b===D)setBlock(x,y,z,shutIt?D:AIR);}smp('latch',.9);smp('wood0',.7);}
+
+/* where every animal is now. Followers walk where the child walked, so they come through gates and round corners */
+let HP={},TRAIL=[];
+const herdHome=(g,i)=>g==='slm'?SLP(i):[S.rb[i].x,S.rb[i].z],herdN=g=>g==='slm'?S.sl.length:S.rb.length;
+const shedAt=(g,i)=>g==='slm'?[SHB[0]-1.8+(i%4)*1.2,SHB[1]+1.6+(i>>2)*1.7]:[SHB[0]-1.7+(i%3)*1.7,SHB[1]+1.7+(i/3|0)*1.6];
+const isoAt=i=>{const l=Object.keys(S.sh.k).filter(j=>S.sh.k[j].iso);return[ISO[0]+[-.8,.8,-.8,.8][l.indexOf(''+i)&3],ISO[1]+[1.5,1.5,3,3][l.indexOf(''+i)&3]];};
+const behind=n=>TRAIL.length?TRAIL[Math.max(0,TRAIL.length-1-Math.round((n+1.6)*3))]:[P.x-.5,P.z-.5];
+function herdGoal(g,i){const H=S.sh;
+  if(g===H.g&&H.s===0)return behind(g==='slm'?i*1.05:i*1.2);
+  if(H.pick===g)return shedAt(g,i);
+  if(g==='rab'&&H.k[i]){if(H.fs===i)return behind(.4);if(H.k[i].iso)return isoAt(i);}
+  return herdHome(g,i);}
+function herdMove(dt){const l=TRAIL[TRAIL.length-1],p=[P.x-.5,P.z-.5];if(!l||hyp(p[0]-l[0],p[1]-l[1])>.33){TRAIL.push(p);if(TRAIL.length>70)TRAIL.shift();}
+  for(const g of['slm','rab'])for(let i=0;i<herdN(g);i++){const k=g+i,to=herdGoal(g,i),c=HP[k]=HP[k]||[...herdHome(g,i),0,0],dx=to[0]-c[0],dz=to[1]-c[1],d=hyp(dx,dz),sick=S.sh.k[i]&&g==='rab';
+    if(d<.08){c[3]=0;continue;}const v=Math.min(d,(sick?4.4:Math.max(5.5,d*.9))*dt);c[0]+=dx/d*v;c[1]+=dz/d*v;c[2]=Math.atan2(dx,dz);c[3]=1;}}
+const footY=(x,z)=>{x=clamp(Math.floor(x+.5),0,W-1);z=clamp(Math.floor(z+.5),0,D-1);let y=clamp(Math.floor(P.y+.2),1,H-3);while(y>1&&!solid(get(x,y-1,z)))y--;for(let i=0;i<4&&solid(get(x,y,z));i++)y++;return y;};
+
+const sickOf=()=>Object.keys(S.sh.k).map(Number),looseOf=()=>sickOf().filter(i=>!S.sh.k[i].iso),wellOf=()=>sickOf().filter(i=>S.sh.k[i].h>=1).length;
+const herdLead=g=>{S.sh.g=g;for(let i=0;i<4;i++)tone([392,523,659,784][i],.3,{t:ac?ac.currentTime+i*.09:0,v:.12,type:'sawtooth',lp:1600,wet:1});TRAIL=[];
+  say(g==='slm'?L2('The slimes are following you. Lead them to the shelter!','السلايمات تتبعك. قُدها إلى الملجأ!'):L2('The sheep are following you. Lead them to the shelter!','الخراف تتبعك. قُدها إلى الملجأ!'),4);store();};
+function herdTick(dt){
+  if(!herdOn())return;const H=S.sh=S.sh||newHerd();if(S.saved)return;herdMove(dt);H.t+=dt;
+  if(H.s===1){
+    if(!H.d&&H.t>2.2){H.d=1;hutDoor(SHB,true);say(L2('The door is shut. The infection is coming!','أُغلق الباب. العدوى قادمة!'),4);smp('gloom0',.8,{wet:1});tone(90,4,{type:'sawtooth',to:55,v:.14,lp:320,wet:1});store();}
+    if(H.d)gloomy=Math.max(gloomy,.7);
+    if(H.t>9.5){H.s=2;H.t=0;herdStrike();store();hud();}return;}
+  if(H.s!==2)return;
+  if(H.pick==='slm'){
+    for(const i of sickOf()){const k=H.k[i];if(k.iso&&k.h<1){const was=k.h;k.h=Math.min(1,k.h+dt/by([10,14,16]));if(was<1&&k.h>=1){const p=HP['rab'+i];if(p)hearts({x:p[0]+.5,y:gy()+1,z:p[1]+.5});chime();}}}
+    const loose=looseOf();
+    if(!loose.length&&!H.ic&&(H.it=(H.it||0)+dt)>2){H.ic=1;hutDoor(ISO,true);}
+    /* left with the herd, an infected sheep passes it on; at least two always stay well */
+    if(loose.length&&band&&(H.c=(H.c||0)+dt)>by([99,50,35])){H.c=0;const w=S.rb.map((_,i)=>i).filter(i=>!H.k[i]);if(w.length>2){H.k[w[0]]={h:0};oops();say(L2('Another sheep caught the infection! Isolate the infected ones quickly.','انتقلت العدوى إلى خروف آخر! اعزل المصاب بسرعة.'),5);store();}}
+    if(!loose.length&&H.ic&&wellOf()===sickOf().length){hutDoor(ISO,false);herdEnd();}
+  }else if(H.v){H.nt+=dt;if(H.n<8&&H.nt>2.4){H.nt=0;H.n*=2;smp('bubble',.9);chime([60+H.n*2,67+H.n*2]);for(let i=0;i<H.n;i++){const[x,z]=pondAt(i);pop3(x+.5,gy()+1.4,z+.5,0,12);}say('🟢 '+L2('It divided! Now: ','انقسم! العدد الآن: ')+H.n,2.4);store();}
+    else if(H.n>=8&&H.nt>2.6)herdEnd();}
+}
+function herdEnd(){hutDoor(SHB,false);S.sl=Array.from({length:8},()=>({g:1,cd:0}));S.hold=S.hold&&S.hold.g==='one'?null:S.hold;S.saved=1;HP={};store();}
+/* the infection reaches the herd outside */
+function herdStrike(){const H=S.sh;shake=.4;smp('boom',.5,{wet:1});
+  if(H.pick==='slm'){const n=Math.min(by([1,2,2]),S.rb.length-1);for(let j=0;j<n;j++)H.k[(j*2+1)%S.rb.length]={h:0};
+    brief('☣️',L2('Some sheep are infected','أصابت العدوى بعض الخراف'),L2('The sheep are all different, so only some of them caught it. Take each infected sheep to the isolation room before it infects the others!','الخراف مختلفة، لذلك لم تصب العدوى إلا بعضها. خذ كل خروف مصاب إلى غرفة العزل قبل أن يعدي غيره!'),11);}
+  else{S.fl=1;brief('☣️',L2('The slimes became followers!','صارت السلايمات أتباعًا!'),danger()?L2('They are identical, so the infection took them all. They ran to an unknown king and will fight you beside him! But one slime was far away. Look for it near the plants.','السلايمات متطابقة، لذلك أصابتها العدوى كلها. هربت إلى ملك مجهول، وستقاتلك معه! لكن سلايمًا واحدًا كان بعيدًا. ابحث عنه قرب النباتات.'):L2('They are identical, so the infection took them all, and they ran to an unknown king. But one slime was far away. Look for it near the plants.','السلايمات متطابقة، لذلك أصابتها العدوى كلها وهربت إلى ملك مجهول. لكن سلايمًا واحدًا كان بعيدًا. ابحث عنه قرب النباتات.'),13);}}
+const pondAt=i=>{const a=i*.42-1.2;return[34+Math.cos(a)*8,36+Math.sin(a)*8];};
+const markAt=()=>S.sh.pick==='rab'?MEAD:[SHB[0]+4,SHB[1]-3];
+
+function herdSpots(){
+  if(!herdOn()||!S.sh||S.saved)return[];const H=S.sh,y=gy()+1,o=[],S1={x:SHB[0]+.5,y,z:SHB[1]-.6,h:3.4,r:3.6,far:40};
+  if(H.s===0){
+    if(H.g!=='slm')o.push({x:MEAD[0]+.5,y,z:MEAD[1]+.5,h:2.2,r:4.5,far:40,icon:'📯',label:L2('Lead the slimes (all identical)','قُد السلايمات (كلها متطابقة)'),go:()=>herdLead('slm')});
+    if(H.g!=='rab')o.push({x:FLOCK[0]+.5,y,z:FLOCK[1]+.5,h:2.6,r:4.5,far:40,icon:'📯',label:L2('Lead the sheep (all different)','قُد الخراف (كلها مختلفة)'),go:()=>herdLead('rab')});
+    o.push({...S1,icon:'🚪',label:H.g?L2('Bring them in and shut the door','أدخلها وأغلق الباب'):L2('The shelter: room for one herd','الملجأ: يتسع لقطيع واحد'),go:H.g?()=>{H.pick=H.g;H.g=null;H.s=1;H.t=0;H.d=0;hutDoor(SHB,false);tone(300,.8,{to:900,v:.1,wet:1});store();}:undefined});return o;}
+  if(H.s!==2)return o;
+  if(!H.m){const[x,z]=markAt();o.push({x:x+.5,y,z:z+.5,h:1.3,far:26,icon:'🔍',label:L2('A strange mark','علامة غريبة'),go:()=>{H.m=1;tone(140,1,{to:70,type:'sawtooth',v:.1,lp:500,wet:1});say(L2('The mark of a purple crown! Someone sent this infection on purpose...','علامة تاج بنفسجي! أحدهم أرسل هذه العدوى عمدًا...'),7);store();}});}
+  if(H.pick==='slm'){
+    for(const i of looseOf()){const p=HP['rab'+i];if(H.fs===undefined&&p)o.push({x:p[0]+.5,y,z:p[1]+.5,h:2.3,r:3.4,far:60,icon:'🤒',label:L2('Infected sheep: take it','خروف مصاب: خذه معك'),go:()=>{H.fs=i;TRAIL=[];smp('cloth',.6);say(L2('It follows you slowly. Take it to the isolation room.','يتبعك ببطء. خذه إلى غرفة العزل.'),4);}});}
+    const w=sickOf().filter(i=>H.k[i].iso&&H.k[i].h<1);o.push({x:ISO[0]+.5,y,z:ISO[1]-.6,h:3.4,r:3.6,far:60,icon:'🚪',label:H.fs!==undefined?L2('Put it in the isolation room','أدخله غرفة العزل'):L2('Isolation room','غرفة العزل')+(w.length?' ❤️ \u2066'+Math.round(Math.min(...w.map(i=>H.k[i].h))*100)+'%\u2069':''),go:H.fs===undefined?undefined:()=>{H.k[H.fs].iso=1;H.fs=undefined;H.it=0;H.c=0;smp('latch',.8);if(looseOf().length)say(L2('It will recover here. Bring the next one!','سيتعافى هنا. أحضر المصاب التالي!'),4);else say(L2('They are all isolated. Wait until they recover.','كل المصابين في العزل الآن. انتظر حتى يتعافوا.'),5);store();}});}
+  else if(!H.v&&H.t>7){const h=S.hold&&S.hold.g==='one';
+    if(!h)o.push({x:HIDE[0]+.5,y,z:HIDE[1]+.5,h:1.3,r:3.6,far:20,icon:'✋',label:L2('A healthy slime!','سلايم سليم!'),go:()=>{S.hold={g:'one',m:'cube',s:.9};smp('bubble',.8);say(L2('The infection never reached it. Take it to the clean pond!','لم تصل إليه العدوى. خذه إلى البركة النظيفة!'),4);}});
+    else o.push({x:SHORE[0]+.5,y,z:SHORE[1]+.5,h:1.4,r:3.4,far:60,icon:'🟢',label:L2('Put it by the clean pond','ضعه عند البركة النظيفة'),go:()=>{S.hold=null;H.v=1;H.n=1;H.nt=0;smp('splash0',.6);say(L2('One is enough! Watch...','واحد يكفي! راقبه...'),3);store();}});}
+  return o;}
+function herdTarget(){const H=S.sh;if(!herdOn()||!H||H.s<2)return H&&!H.g&&H.s===0&&(band===0||hint)?[MEAD[0],0,MEAD[1]]:[SHB[0],0,SHB[1]];
+  if(H.pick==='slm'){if(H.fs!==undefined||!looseOf().length)return[ISO[0],0,ISO[1]];return near2(looseOf().map(i=>HP['rab'+i]||herdHome('rab',i)).map(p=>[p[0],0,p[1]]),()=>true);}
+  return H.v||S.hold&&S.hold.g==='one'?[SHORE[0],0,SHORE[1]]:[HIDE[0],0,HIDE[1]];}
+const herdName=()=>{const H=S.sh;return!H||H.s<2||!herdOn()?L2('One shelter, two herds. Choose!','ملجأ واحد وقطيعان. اختر!'):H.pick==='slm'?L2('Isolate the infected sheep','اعزل الخراف المصابة'):L2('Bring the slimes back','أعد السلايمات إلى المزرعة');};
+const herdTip=()=>{const H=S.sh;if(!H)return'';if(H.s===0)return H.g?L2('Lead them to the shelter and shut the door 🚪','قُد القطيع إلى الملجأ وأغلق الباب 🚪'):L2('Call one herd and it will follow you 📯','نادِ قطيعًا واحدًا فيتبعك 📯');if(H.s===1)return L2('The infection is passing over the farm...','العدوى تمر فوق المزرعة...');
+  if(H.pick==='slm')return H.fs!==undefined?L2('Take it to the isolation room','خذه إلى غرفة العزل'):looseOf().length?L2('Infected sheep left: ','الخراف المصابة الباقية: ')+looseOf().length:L2('Wait until they recover ❤️','انتظر حتى يتعافوا ❤️');
+  return H.v?'🟢 \u2066'+H.n+'/8\u2069':S.hold&&S.hold.g==='one'?L2('Take it to the clean pond','خذه إلى البركة النظيفة'):L2('Look for the healthy slime near the plants','ابحث عن السلايم السليم قرب النباتات');};
+const herdSteps=()=>{const H=S.sh||newHerd(),o=[[L2('Lead one herd into the shelter','أدخل قطيعًا واحدًا إلى الملجأ'),H.s>=1]];if(H.s===2)o.push(...H.pick==='slm'?[tick3(wellOf(),sickOf().length,L2('Infected sheep recovered in isolation','خراف مصابة تعافت في العزل'))]:[[L2('Find the healthy slime','اعثر على السلايم السليم'),!!H.v||!!(S.hold&&S.hold.g==='one')],tick3(H.v?H.n:0,8,L2('Slimes at the clean pond','سلايمات عند البركة النظيفة'))]);return o;};
+function herdDone(){const w=S.sh&&S.sh.pick==='rab';say(w?L2('One slime divided and brought them all back. But they are identical again, so one infection can still take them all!','سلايم واحد انقسم فأعاد القطيع كله. لكنها متطابقة من جديد، وقد تصيبها عدوى واحدة كلها!'):L2('The sheep recovered! They are all different, so the infection could not take them all.','تعافت الخراف! هي مختلفة، لذلك لم تستطع العدوى أن تصيبها كلها.'),8);}
+
+/* ---------- pictures ---------- */
+const VIOL=[1.7,.45,1.9];
+const slimeOne=(x,y,z,i,t,g=1,o={})=>{const h=Math.abs(Math.sin(t*2.4+i*.4)),k=.5+.5*g;put3('cube',place3(x+.5,y+h*.25*(o.hop||1),z+.5,o.a===undefined?2+Math.sin(t*.5)*.4:o.a,k*(.8-h*.08),k*(.7+h*.14)),{tint:o.tint,far:60});};
+function slimesDraw(t){const on=herdOn()&&S.sh&&!S.saved,H=S.sh,y=gy()+1;
+  if(!on){slimeKing(81.5,y,54,Math.sin(t*.4)*.6,1.15,t);S.sl.forEach((s,i)=>{const[x,z]=SLP(i);slimeOne(x,y,z,i,t,s.g);});return;}
+  if(H.s<2)slimeKing(81.5,y,54,Math.sin(t*.4)*.6,1.15,t);
+  if(H.s===2&&H.pick==='rab'){
+    /* all of them infected: they hop away to the old portal and leave dark puddles */
+    S.sl.forEach((s,i)=>{const[x,z]=SLP(i),u=clamp((H.t-1.5-i*.25)/4,0,1);put3('cube',place3(x+.5,y,z+.5,i,.95,.07),{tint:[.4,.2,.5],far:60});if(u<1){const a=x+(PT[0]+.5-x)*u,b=z+(PT[1]-z)*u;slimeOne(a,u?bare(a+.5,b+.5):y,b,i,t*1.6,1,{tint:VIOL,hop:u?3:1,a:u?Math.atan2(PT[0]-x,PT[1]-z):undefined});}});
+    if(!H.v&&!(S.hold&&S.hold.g==='one'))slimeOne(HIDE[0],y,HIDE[1],0,t);
+    if(H.v)for(let i=0;i<H.n;i++){const[x,z]=pondAt(i);slimeOne(x,y,z,i,t,i<H.n/2&&H.n>1?1:clamp(H.nt,0,1));}}
+  else S.sl.forEach((s,i)=>{const p=HP['slm'+i]||[...SLP(i),0,0];slimeOne(p[0],footY(p[0],p[1]),p[1],i,t*(p[3]?2:1),s.g,{hop:p[3]?1.6:1,a:p[3]?p[2]:undefined});});
+}
+function sheepDraw(t){const on=herdOn()&&S.sh&&!S.saved;
+  S.rb.forEach((r,i)=>{const p=on&&HP['rab'+i],k=on&&S.sh.k[i];if(!p)return drawRab(r,t);const s=k?1-k.h:0,y=footY(p[0],p[1]);drawRab({...r,y},p[3]?t*3:t,p[0],p[1],s,p[3]?p[2]:undefined);
+    if(s>.05)for(let j=0;j<3;j++)put3('cloud',place3(p[0]+.5+Math.cos(j*2.1+t)*.9,y+1.3+Math.sin(t*1.5+j)*.3,p[1]+.5+Math.sin(j*2.1+t)*.9,j,.35*s+.1),{tint:[.55,.25,.65]});});}
+/* clouds of the infection over the farm, thick over the herd outside; and the mark it leaves */
+function herdDraw(t){const H=S.sh;hutSigns();if(!herdOn()||!H||S.saved)return;
+  if(H.s===1&&H.d){const k=clamp((H.t-2.2)/5,0,1),[a,b]=H.pick==='slm'?FLOCK:MEAD;for(let i=0;i<12;i++){const u=i*2.4;put3('cloud',place3(PT[0]+(a-PT[0])*k+Math.cos(u+t*.3)*(2+i*.4),gy()+3+Math.sin(t+i)*.5,PT[1]+(b-PT[1])*k+Math.sin(u+t*.3)*(2+i*.4),i,1.8),{tint:[.55,.25,.65],far:80});}
+    for(let i=0;i<8;i++){const u=i/8*6.283+t*.4;put3('cloud',place3(SHB[0]+.5+Math.cos(u)*6,gy()+2+Math.sin(t+i)*.6,SHB[1]+3+Math.sin(u)*6,i,1.2*k),{tint:[.55,.25,.65],far:70});}}
+  if(H.s===2){const[x,z]=markAt();put3('crown',place3(x+.5,gy()+1.05+(H.m?0:Math.sin(t*2)*.08+.1),z+.5,t*.4,1.5),{tint:[.7,.35,2.4],far:60});}}
+
+/* ---------- in the raid: the slimes that turned into followers come out beside the giant ---------- */
+function turnedTick(b){if(!S.fl)return;if(!b){S.fw=0;return;}if(!S.fw||S.fw===1&&b.hp<b.max*.4){S.fw=(S.fw||0)+1;const n=by([1,3,4]);for(let i=0;i<n;i++){const p=spotNear(b.x,b.z,4)||[b.x+i,b.y+1,b.z+2];foe('cube',p[0],p[1],p[2],{hm:1,raid:1,sick:1,split:0,ag:9,vy:5});burst(p[0],p[1]+.5,p[2],42,14,4,.16);}
+  if(S.fw===1)say(L2('The infected slimes are fighting beside him! Cut them down with the scythe 🌾','السلايمات المصابة تقاتل معه! احصدها بالمنجل 🌾'),6);}}
 /* What we learned: one short story per finished mission, shown in the task paper under that mission. [English, Arabic] */
 const LESSONS={
   cuttings:['We cut a stem from the strawberry plant and planted it in the soil, and we got a new strawberry plant. The plant we took the stem from was not harmed and grew back as it was. A piece of root and a leaf gave us new plants too. This is vegetative reproduction.','قطعنا ساقًا واحدة من نبتة الفراولة وزرعناها في التربة، وبذلك نتجت لدينا نبتة فراولة جديدة. أما النبتة التي أخذنا منها الساق فلم تتأثر وعادت إلى حالتها الطبيعية. ونبتت نباتات جديدة من الجذر والورقة أيضًا. هذا هو التكاثر الخضري.'],
   slimes:['The Slime King split in two, and each half became a whole slime identical to the first. It needed no second parent. This is division, a kind of asexual reproduction.','انقسم ملك السلايم إلى اثنين، وصار كل واحد منهما سلايمًا كاملًا مطابقًا للأول، ولم يحتج إلى أب ثانٍ. هذا هو الانقسام، وهو نوع من التكاثر اللاجنسي.'],
   hydra:['A small bud grew on the body of the hydra. When it was ripe we moved it to the pool, and it lived there on its own as a new hydra identical to its parent. This is budding, a kind of asexual reproduction.','نما برعم صغير على جسم الهيدرا، ولما اكتمل نقلناه إلى البركة فعاش فيها وحده وصار هيدرا جديدة مطابقة للأم. هذا هو التبرعم، وهو نوع من التكاثر اللاجنسي.'],
   breed:['We fed two sheep and they had a lamb. It took its colour from one parent and its horns from the other, so it is not identical to either one. This is sexual reproduction: it needs two parents.','أطعمنا خروفين فوُلد لهما حمل أخذ لونه من أحد أبويه وقرنيه من الآخر، فلم يطابق أيًا منهما تمامًا. هذا هو التكاثر الجنسي، ويحتاج إلى أبوين.'],
-  shield:['The sickness that harms one slime harms them all, because they are identical copies. The sheep are all different, so some fell ill and the rest stayed strong. Being different protects the herd.','المرض الذي يضر سلايمًا واحدًا يضر كل السلايمات لأنها نسخ متطابقة. أما الخراف فمختلفة، لذلك مرض بعضها وبقي غيرها قويًا. التنوع يحمي القطيع.'],
+  /* what the child saw depends on the herd that was sheltered */get shield(){return S.sh&&S.sh.pick==='rab'?['The slimes are identical copies, so the infection that took one took them all. One healthy slime divided and brought the herd back quickly, but they are identical again. Copies grow fast, yet one infection can take them all.','السلايمات نسخ متطابقة، لذلك فالعدوى التي أصابت واحدًا أصابتها كلها. ثم انقسم سلايم سليم واحد فعاد القطيع بسرعة، لكنه متطابق من جديد. النسخ تتكاثر بسرعة، لكن عدوى واحدة قد تصيبها كلها.']:['The sheep are all different, so the infection took only some of them. We isolated the infected ones so that they would not infect the others, until they recovered. The slimes are identical copies, so one infection could have taken them all. Being different protects the herd.','الخراف مختلفة، لذلك لم تصب العدوى إلا بعضها. عزلنا المصاب حتى لا يعدي غيره إلى أن تعافى. أما السلايمات فنسخ متطابقة، ولو أصابتها العدوى لأصابتها كلها. التنوع يحمي القطيع.'];},
   parents:['We took each little one home. The strawberry, the slime and the hydra came from one parent and are identical to it: asexual reproduction. The lamb and the chick came from two parents and are not identical to them: sexual reproduction.','أوصلنا كل صغير إلى بيته. الفراولة والسلايم والهيدرا جاءت من أحد الأبوين فقط وتطابقه تمامًا: تكاثر لاجنسي. والحمل والكتكوت جاءا من أبوين ولا يطابقانهما تمامًا: تكاثر جنسي.'],
   butterfly:['We looked after an egg. A larva came out and ate leaves, then it became a pupa and slept, then a butterfly came out. Four stages, and it changed its shape completely: this is complete metamorphosis.','اعتنينا ببيضة فخرجت منها يرقة أكلت الأوراق، ثم صارت عذراء نائمة، ثم خرجت منها فراشة. أربع مراحل تغيّر فيها شكلها تمامًا: هذا هو التحول الكامل.'],
   locust:['We followed the little hopper up the tree. It was a nymph that looked like its parents but had no wings. It grew and shed its skin until it was a locust with wings, and it was never a pupa: this is incomplete metamorphosis.','تبعنا القافزة الصغيرة إلى أعلى الشجرة. كانت حورية تشبه أبويها لكن بلا أجنحة، ثم كبرت وبدّلت جلدها حتى صارت جرادة لها أجنحة، ولم تمر بمرحلة العذراء: هذا هو التحول غير الكامل.'],
