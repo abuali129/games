@@ -115,6 +115,7 @@ const ground=(x,z)=>{let y=H-1;while(y>0&&!solid(world[idx(x,y,z)]))y--;return y
 function generate(){
   H=ep===3?64:48;SEA=ep===3?40:14;
   world.fill(0);shards=[];pearls=[];palms=[];dhow=null;topY=0;
+  if(ep&&S.nw){boulders=[];nwWorld();return;}
   for(let x=0;x<W;x++)for(let z=0;z<D;z++){
     const dx=(x-MX)/MX,dz=(z-MX)/MX,r=Math.hypot(dx,dz);
     let h=SEA-2+noise(x/24,z/24,1)*9+noise(x/9,z/9,2)*3+Math.pow(noise(x/26,z/26,3),4)*30;
@@ -242,10 +243,10 @@ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LIN
 
 /* ---------- shaders ---------- */
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));gl.attachShader(p,o);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k);}return{p,u};}
-const SKY=`uniform vec3 uSun;uniform float uDay,uTime;
+const SKY=`uniform vec3 uSun;uniform float uDay,uTime,uNet;
 vec3 sky(vec3 d){float h=max(d.y,0.);vec3 day=mix(vec3(.38,.62,.92),vec3(.04,.17,.58),pow(h,.55));vec3 night=mix(vec3(.028,.04,.11),vec3(.004,.006,.03),h);
 vec3 c=mix(night,day,uDay);float dusk=clamp(1.-abs(uSun.y)*3.,0.,1.);float toward=max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.);
-c=mix(c,vec3(1.1,.34,.12),dusk*(.25+.75*pow(toward,3.))*pow(1.-h,3.));c+=vec3(.5,.1,.3)*dusk*pow(1.-h,2.)*.18;return c;}`;
+c=mix(c,vec3(1.1,.34,.12),dusk*(.25+.75*pow(toward,3.))*pow(1.-h,3.));c+=vec3(.5,.1,.3)*dusk*pow(1.-h,2.)*.18;return mix(c,mix(vec3(.24,.05,.2),vec3(.05,.01,.1),h),uNet);}`;
 const MOVE=`vec3 sway(vec3 p,float l,float v){if(l==7.||l==22.){p.x+=sin(uTime*1.3+p.x*.7+p.y)*.045;p.z+=cos(uTime*1.1+p.z*.8+p.y)*.045;}
 else if((l==19.||l==20.||l>=44.)&&v<.5){p.x+=sin(uTime*2.+p.x*.6+p.z*.4)*.13;p.z+=cos(uTime*1.6+p.z*.5)*.09;}
 else if(l==12.)p.y-=.11+.05*sin(uTime*1.7+p.x*.9+p.z*.7)+.03*sin(uTime*2.6-p.z*1.7);return p;}`;
@@ -493,8 +494,8 @@ function load(s){
   for(let x=0;x<W;x++)for(let z=0;z<D;z++)computeRoof(x,z);
   for(let i=0;i<chunks.length;i++)build(i);dirty.clear();
   mobs=[];for(let i=0;i<60&&mobs.length<18;i++){const x=MX-28+rnd(i,3,20)*56,z=MX-28+rnd(i,4,20)*56,y=ground(x|0,z|0)+1;if(y>SEA+1)mobs.push({x,y,z,a:rnd(i,5,20)*6.28,vy:0,t:rnd(i,6,20)*3,hue:i%3});}
-  if(ep)mobs=mobs.filter(m=>!sciClear(m.x,m.z));
-  if(pet<0)mobs.push({x:MX+3.5,y:beacon[1]+1,z:MX-8.5,a:0,vy:0,t:1,hue:1});
+  if(ep)mobs=S.nw?[]:mobs.filter(m=>!sciClear(m.x,m.z));
+  if(ep&&S.nw&&pet<0);else if(pet<0)mobs.push({x:MX+3.5,y:beacon[1]+1,z:MX-8.5,a:0,vy:0,t:1,hue:1});
   else mobs.push({x:P.x+1,y:P.y+.1,z:P.z-1,a:0,vy:0,t:1,hue:pet,pet:true});
   P.fly=false;if(ep)free3();findGhosts();drawBar();hud();
 }
@@ -1091,12 +1092,12 @@ function render(t){
 
   gl.bindFramebuffer(gl.FRAMEBUFFER,floatOK?RT[0].f:null);gl.viewport(0,0,floatOK?w:cw,floatOK?h:ch);
   gl.disable(gl.DEPTH_TEST);let u=sky_p.u;gl.useProgram(sky_p.p);gl.bindVertexArray(null);
-  gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uDay,daylight);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uLDR,floatOK?0:1);gl.uniform3fv(u.uF,F);gl.uniform3fv(u.uR,R.map(v=>v*tg*asp));gl.uniform3fv(u.uU,U.map(v=>v*tg));
+  gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uDay,daylight);gl.uniform1f(u.uNet,ep&&S.nw?1:0);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uLDR,floatOK?0:1);gl.uniform3fv(u.uF,F);gl.uniform3fv(u.uR,R.map(v=>v*tg*asp));gl.uniform3fv(u.uU,U.map(v=>v*tg));
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
   u=world_p.u;gl.useProgram(world_p.p);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.uniform1i(u.uShadow,1);gl.uniform1i(u.uTex,0);
-  gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uSM,false,SM);gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uDay,daylight);gl.uniform1f(u.uTime,t);gl.uniform3fv(u.uEye,eye);gl.uniform3f(u.uTint,1,1,1);gl.uniform1f(u.uHurt,get(Math.floor(eye[0]),Math.floor(eye[1]),Math.floor(eye[2]))===LAVA?.3:0);gl.uniform1f(u.uLDR,floatOK?0:1);gl.uniform1f(u.uSoft,1.2);
+  gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uSM,false,SM);gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uDay,daylight);gl.uniform1f(u.uNet,ep&&S.nw?1:0);gl.uniform1f(u.uTime,t);gl.uniform3fv(u.uEye,eye);gl.uniform3f(u.uTint,1,1,1);gl.uniform1f(u.uHurt,get(Math.floor(eye[0]),Math.floor(eye[1]),Math.floor(eye[2]))===LAVA?.3:0);gl.uniform1f(u.uLDR,floatOK?0:1);gl.uniform1f(u.uSoft,1.2);
   const near=[];for(const i of lamps){const x=i%W+.5,z=(i/W|0)%D+.5,y=(i/(W*D)|0)+.5,d=(x-P.x)**2+(y-P.y)**2+(z-P.z)**2;if(d<1600)near.push([x,y,z,world[i]===GEM?-5:10,world[i]===GEM?d+300:d]);}
   for(const q of fuses)near.push([q.x+.5,q.y+1,q.z+.5,8,0]);
   near.sort((a,b)=>a[4]-b[4]);const nl=Math.min(near.length,touch?14:24);for(let i=0;i<nl;i++)lampArr.set(near[i].slice(0,4),i*4);
@@ -1106,7 +1107,7 @@ function render(t){
   gl.disable(gl.CULL_FACE);gl.bindVertexArray(dyn.vao);
   for(const g of groups)if(g.count){gl.uniform3fv(u.uTint,g[0]);gl.drawArrays(gl.TRIANGLES,g.start,g.count);}
   gl.uniform3f(u.uTint,1,1,1);
-  {const p=model_p,v=p.u;gl.useProgram(p.p);gl.uniform1i(v.uShadow,1);gl.uniformMatrix4fv(v.uM,false,M);gl.uniformMatrix4fv(v.uSM,false,SM);gl.uniform3fv(v.uSun,sun);gl.uniform1f(v.uDay,daylight);if(v.uTime)gl.uniform1f(v.uTime,t);gl.uniform3fv(v.uEye,eye);gl.uniform1f(v.uLDR,floatOK?0:1);
+  {const p=model_p,v=p.u;gl.useProgram(p.p);gl.uniform1i(v.uShadow,1);gl.uniformMatrix4fv(v.uM,false,M);gl.uniformMatrix4fv(v.uSM,false,SM);gl.uniform3fv(v.uSun,sun);gl.uniform1f(v.uDay,daylight);gl.uniform1f(v.uNet,ep&&S.nw?1:0);if(v.uTime)gl.uniform1f(v.uTime,t);gl.uniform3fv(v.uEye,eye);gl.uniform1f(v.uLDR,floatOK?0:1);
     const k=1-daylight*.68;drawPeople(p,q=>{let a=0;for(let i=0;i<nl;i++){const l=near[i];if(l[3]<0)continue;const d=Math.hypot(l[0]-q.x,l[1]-q.y-.7,l[2]-q.z)/l[3];if(d<1)a+=(1-d)*(1-d);}a=Math.min(a,1.3)*k;return[2*a,1.1*a,.42*a];});gl.useProgram(world_p.p);}
   const o=[],gt=playing?ghostRay():null,foeAt=playing?aimGloom():null,tgt=gt?{v:gt}:playing&&!foeAt&&ray();$('cross').classList.toggle('hit',!!foeAt);
   if(tgt){const[x,y,z]=tgt.v,q=tgt.b&&shapeOf(tgt.b,x,y,z)||[0,0,0,1,1,1];for(let a=0;a<3;a++)for(const i of[0,1])for(const j of[0,1]){const c=[0,1,2].map(n=>tgt.v[n]+(q[n]+q[n+3])/2),s=[.018,.018,.018],e=(a+1)%3,f=(a+2)%3;s[a]=q[a+3]-q[a]+.02;c[e]+=(i-.5)*(q[e+3]-q[e]+.004);c[f]+=(j-.5)*(q[f+3]-q[f]+.004);box(o,c[0],c[1]-s[1]/2,c[2],s[0],s[1],s[2],0,14);}}
@@ -1171,7 +1172,7 @@ function setChests(){
     if(y<=SEA||![GRASS,SAND,SNOW,STONE,DIRT].includes(get(x,y,z))||model(get(x,y+1,z))||!DIRS.some(d=>!d[1]&&Math.abs(ground(x+d[0],z+d[2])-y)<2))continue;S.ch.push({x,z,y:y+1});}
 }
 const chestY=c=>{let y=c.y;while(y>1&&!solid(get(c.x,y-1,c.z)))y--;while(solid(get(c.x,y,c.z))&&y<H-2)y++;return y;};
-const chestSpots=()=>!ep||!S.ch?[]:S.ch.map((c,i)=>c.o?null:{x:c.x+.5,y:chestY(c),z:c.z+.5,h:1.1,r:2.8,far:16,label:L2('Chest','صندوق'),icon:'🧰',go(){
+const chestSpots=()=>!ep||!S.ch||S.nw?[]:S.ch.map((c,i)=>c.o?null:{x:c.x+.5,y:chestY(c),z:c.z+.5,h:1.1,r:2.8,far:16,label:L2('Chest','صندوق'),icon:'🧰',go(){
   c.o=1;for(const[b,n]of LOOT[i])gain(b,n);smp('latch',.7);smp('creak',.6,{t:.15});smp('coins',.8,{t:.4});opened={x:c.x,y:chestY(c),z:c.z,a:Math.atan2(P.x-c.x-.5,P.z-c.z-.5),t:0};burst(c.x+.5,chestY(c)+.8,c.z+.5,10,30,7,.12,{g:9});say('🧰 '+LOOT[i].map(([b,n])=>n+' '+nameOf(b)).join(L2(', ','، ')),4);drawBar();store();}}).filter(v=>v);
 
 /* things you can use: {x,y,z,r,icon,label,go}. The nearest one in front of the player takes the action button. */
@@ -1224,7 +1225,7 @@ function sciTick(dt){
   if(quake>0){quake-=dt;shake=Math.max(shake,.55);if(Math.random()<dt*14){tone(45+Math.random()*30,.3,{type:'sawtooth',v:.12,lp:200});rumble(.5,120);}}
   for(const o of[...ooze])if((o.t-=dt)<0){const inMe=Math.abs(P.x-o.x-.5)<.85&&Math.abs(P.z-o.z-.5)<.85&&P.y<o.y+1.05&&P.y+1.8>o.y;if(inMe)o.t=1;else{ooze.splice(ooze.indexOf(o),1);if([AIR,LAVA].includes(get(o.x,o.y,o.z))){setBlock(o.x,o.y,o.z,LMANT);tone(90,.2,{to:60,v:.05});}}}
   for(const n of NPC)if(n.follow){const d=hyp(n.x-P.x,n.z-P.z);if(d>2.4){const k=Math.min(1,dt*(d>9?4:1.6));n.x+=(P.x-n.x)*k;n.z+=(P.z-n.z)*k;}n.y=P.y;}
-  if(ep===4&&!peaceful&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA){hurt(1,P.x+1,P.z);P.vy=8;}else if(ep===4&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA)P.vy=9;
+  if((ep===4||S.nw)&&!peaceful&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA){hurt(1,P.x+1,P.z);P.vy=8;}else if((ep===4||S.nw)&&!owns(FBOOT)&&get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===LAVA)P.vy=9;
 }
 function sciBroke(x,y,z,b){if(b===LMANT&&ep===3)ooze.push({x,y,z,t:9});if(cur()&&cur().broke)cur().broke(x,y,z,b);}
 function sciBoxes(A,t){
@@ -1235,10 +1236,11 @@ function sciBoxes(A,t){
     if(wx.wind)for(let i=0;i<26;i++){const k=(t*.8+rnd(i,3,702))%1;box(A,P.x-14+k*28,P.y+rnd(i,1,702)*6,P.z+(rnd(i,2,702)-.5)*22,1.4,.02,.02,0,wx.dust?4:16);}
   }
   if(waveY)box(A,MX,waveY-.3,MX,W+60,.3,D+60,0,12);
-  if(e.boxes)e.boxes(A,t);
+  if(e.boxes&&!S.nw)e.boxes(A,t);doorBoxes(A,t);
 }
 function sciDraw(t){
-  for(const c of S.ch||[])if(!c.o)put3('chest',place3(c.x+.5,chestY(c),c.z+.5,c.x));const e=EPISODES[ep];e.quests.forEach((k,i)=>{if(!(i<q||i===q&&qs===1))return;if(k.sort&&(i===q||!k.gone))sDraw(k.sort,t);if(k.draw)k.draw(t,i===q);});if(e.draw)e.draw(t);
+  if(S.nw)nwDraw(t);else{raidDraw(t);
+  for(const c of S.ch||[])if(!c.o)put3('chest',place3(c.x+.5,chestY(c),c.z+.5,c.x));const e=EPISODES[ep];e.quests.forEach((k,i)=>{if(!(i<q||i===q&&qs===1))return;if(k.sort&&(i===q||!k.gone))sDraw(k.sort,t);if(k.draw)k.draw(t,i===q);});if(e.draw)e.draw(t);}
   if(S.hold){const F=fwd(),R=[Math.cos(P.yaw),0,-Math.sin(P.yaw)],s=(S.hold.s||1)*.3;put3(S.hold.m,place3(P.x+F[0]*.95+R[0]*.3,eyeY()+F[1]*.95-.5+Math.sin(t*3)*.015,P.z+F[2]*.95+R[2]*.3,P.yaw+Math.PI+.4,s),{tint:S.hold.tint});}
 }
 const lever=(x,z,label,go,o={})=>({x:x+.5,y:o.y===undefined?gy()+1:o.y,z:z+.5,label,icon:o.icon||'🕹️',go,r:3,far:16,h:1.4});
@@ -1267,17 +1269,18 @@ const grownOf=k=>(S.pl||[]).filter(p=>!p.w&&p.k===k&&p.g>=1).length;
 const wetNear=(x,z)=>{for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(get(x+i,gy(),z+k)===WATER)return true;return false;};
 EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['The copy farm','مزرعة النسخ'],sky:{rain:.4},
   intro:['One strawberry plant is left on the green island. Can one plant feed everyone?','بقيت نبتة فراولة واحدة في الجزيرة الخضراء. هل تكفي نبتة واحدة الجميع؟'],
-  end:['The farm is alive again! Copies grow fast, and different ones stay strong together. The island needs both.','عادت الحياة إلى المزرعة! النسخ تتكاثر بسرعة، والمختلفون يصمدون معًا. والجزيرة تحتاج إلى الاثنين.'],
-  zones:[[56,32,9],[81,50,8],[34,36,8],[56,80,8],[53,70,6],[82,73,9],...INF.map(p=>[...p,3])],
+  end:['The Slime King is free, the infection is over and the farm is alive again! Copies grow fast, and different ones stay strong together. The island needs both.','تحرر ملك السلايم، وانتهت العدوى، وعادت الحياة إلى المزرعة! النسخ تتكاثر بسرعة، والمختلفون يصمدون معًا. والجزيرة تحتاج إلى الاثنين.'],
+  zones:[[56,32,9],[81,50,8],[34,36,8],[56,80,8],[53,70,6],[82,73,9],[69,88,4],...INF.map(p=>[...p,3])],
   stamp(){const y=gy();for(const[x,z]of PLOTS()){put(x,y,z,DIRT);put(x,y+1,z,AIR);}
     fill(75,y,44,87,y,56,(x,_,z)=>x===75||x===87||z===44||z===56?BRICK:GRASS);for(let i=0;i<8;i++){const[x,z]=SLP(i);put(x,y,z,GLASS);put(x,y-1,z,LAMP);}
     for(let x=27;x<=41;x++)for(let z=29;z<=43;z++){const d=hyp(x-34,z-36);const n=d<4.4?3:d<5.4?2:d<6.5?1:0;/* a bowl with steps, so nobody is stuck in it */if(n){for(let j=0;j<n;j++)put(x,y-j,z,AIR);put(x,y-n,z,SAND);}}for(const[x,z]of ROCKS)fill(x,y-2,z,x,y,z,STONE);
     for(const[x,z]of INF)for(let i=-1;i<2;i++)for(let k=-1;k<2;k++)if(!i||!k){put(x+i,y,z+k,WATER);put(x+i,y-1,z+k,SAND);}
-    for(let x=48;x<=64;x++)for(let z=74;z<=86;z++)if(x===48||x===64||z===74||z===86)if(!(x===56&&z===74))put(x,y+1,z,LEAF);},
+    for(let x=48;x<=64;x++)for(let z=74;z<=86;z++)if(x===48||x===64||z===74||z===86)if(!(x===56&&z===74))put(x,y+1,z,LEAF);
+    /* a broken portal nobody can explain yet */{const no=brokenOf().map(c=>c.join());for(const[x,j,z,b]of frameOf(PT))if(!no.includes([x,j,z].join()))put(x,j,z,b);}},
   init(){S.pl=[0,1,2].map(k=>({x:MX-4+k*4,z:MX-29,k,g:1,w:1}));S.sl=[{g:1,cd:0}];S.hy=[{r:0,b:0}];S.inf={};S.rb=RAB0.map(r=>({...r,g:1,o:1}));},
   tick(dt){for(const p of S.pl)if(p.g<1)p.g=Math.min(1,p.g+dt*(owns(HAT)?2:1)/(p.wet?9:18));for(const s of S.sl){s.cd=Math.max(0,s.cd-dt);s.g=Math.min(1,s.g+dt/3);}for(const r of S.rb)r.g=Math.min(1,r.g+dt/6);},
   draw(t){for(const p of S.pl){const s=.3+.7*p.g;put3(PLANTS[p.k][0],place3(p.x+.5,gy()+1,p.z+.5,p.w?0:p.x,s*1.55),{pose:p.g<1?{armL:[0,0,0,.01],head:[0,0,0,p.g]}:{},far:46});}
-    slimeDraw(t);if(q>1||S.sw)S.sl.forEach((s,i)=>{const[x,z]=SLP(i),h=Math.abs(Math.sin(t*2.4+i*.4)),q=.5+.5*s.g;if(S.shieldT&&S.pick==='rab'&&S.shieldT>3)return put3('cube',place3(x+.5,gy()+1,z+.5,i,q*.9,q*.3),{tint:[.45,.45,.4]});put3('cube',place3(x+.5,gy()+1+h*.25,z+.5,2+Math.sin(t*.5)*.4,q*(.8-h*.08),q*(.7+h*.14)));});
+    slimeDraw(t);if((q>1||S.sw)&&!S.shieldT)slimeKing(81.5,gy()+1,54,Math.sin(t*.4)*.6,1.15,t);if(q>1||S.sw)S.sl.forEach((s,i)=>{const[x,z]=SLP(i),h=Math.abs(Math.sin(t*2.4+i*.4)),q=.5+.5*s.g;if(S.shieldT&&S.pick==='rab'&&S.shieldT>3)return put3('cube',place3(x+.5,gy()+1,z+.5,i,q*.9,q*.3),{tint:[.45,.45,.4]});put3('cube',place3(x+.5,gy()+1+h*.25,z+.5,2+Math.sin(t*.5)*.4,q*(.8-h*.08),q*(.7+h*.14)));});
     /* the healthy hydra with its bud, and the infected pools */
     {const[x,z]=ROCKS[0],y=S.hy[0],up=q>1||S.sw,b=Math.min(1,.15+Math.max(0,y.b));if(up){put3('hydra',place3(x+.5,gy()+1,z+.5,x,1.25),{pose:{head:[Math.sin(t+x)*.1,t*.2,0]}});if(q===2)put3('hydra',mul(place3(x+.5,gy()+1.6,z+.5,x,.6*b*(y.b>=1?1+Math.sin(t*6)*.05:1)),spin([0,0,0],0,0,-1.1)));}
       for(let i=0;i<infOf();i++){const[a,c]=INF[i];if(healed(i))put3('hydra',place3(a+.5,gy()+.9,c+.5,a,.85),{pose:{head:[Math.sin(t+a)*.1,t*.2,0]}});else for(let k=0;k<5;k++)put3('cloud',place3(a+.5+Math.cos(k*1.26+t*.2)*2.1,gy()+1.2+Math.sin(t+k)*.25,c+.5+Math.sin(k*1.26+t*.2)*2.1,k,.9),{tint:[.5,.2,.6],far:60});}}
@@ -1295,10 +1298,10 @@ EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['Th
     spots(){const o=[];if(S.hold)for(const[x,z]of PLOTS()){if(S.pl.some(p=>p.x===x&&p.z===z)||!solid(get(x,gy(),z))||solid(get(x,gy()+1,z)))continue;o.push({x:x+.5,y:gy()+1,z:z+.5,h:.3,far:4,r:2.4,label:L2('Plant here','ازرع هنا'),icon:'🌱',go:()=>{S.pl.push({x,z,k:S.hold.k,g:.05,wet:wetNear(x,z)});S.hold=null;matSound(DIRT,1);pop3(x+.5,gy()+1.2,z+.5,7,10);store();}});}
       else for(const p of S.pl)o.push({x:p.x+.5,y:gy()+1,z:p.z+.5,h:.9,far:7,r:2.4,label:p.g<1?'🌱 '+Math.round(p.g*100)+'%':PLANTS[p.k][1]+' '+L2('Take ','خذ ')+PART()[p.k],icon:'✂️',go:p.g<1?null:()=>{S.hold={g:'cut',k:p.k,m:'sprout',s:1};p.g=.45;smp('cloth',.7);say(PLANTS[p.k][1]+' '+L2('This piece will grow into a new plant just like the first one.','سينمو هذا الجزء ويصبح نبتة جديدة مطابقة للأولى.'),4);}});return o;}},
   {id:'slimes',icon:'🟢',need:[1,1,1],reward:{[BLAST]:4,[BOUNCE]:4},count:()=>S.sw||0,target:()=>{const f=foes.find(f=>f.cell);return f?[f.x-.5,0,f.z-.5]:[81,0,50];},start(){S.sw=0;S.sf=null;S.cs=null;},
-    name:()=>L2('Beat the Slime King','اهزم ملك السلايم'),tip:()=>{const n=S.cs?S.sl.length:foes.reduce((a,f)=>a+(f.cell?1:0),0);return n?'🟢 ×'+n+' · '+(holdScythe()||S.cs?foes.some(f=>f.dv>0)?L2('It is dividing! Hit now!','إنه ينقسم! اضرب الآن!'):L2('Cut them all down','احصدها كلها'):L2('Hold the scythe 🌾','أمسك المنجل 🌾')):L2('He sleeps on the farm. Wake him when you are ready','نائم في المزرعة. أيقظه عندما تستعد');},
-    text:()=>L2(`The Slime King took the farm! He needs no partner: he divides, and one becomes two identical kings. Cut them all down with the scythe before they fill the place.`,`احتل ملك السلايم المزرعة! لا يحتاج إلى شريك، فهو ينقسم ويصبح الواحد اثنين متطابقين. احصدهم كلهم بالمنجل قبل أن يملؤوا المكان!`),
+    name:()=>L2('Free the Slime King','حرّر ملك السلايم'),tip:()=>{const n=S.cs?S.sl.length:foes.reduce((a,f)=>a+(f.cell?1:0),0);return n?'🟢 ×'+n+' · '+(holdScythe()||S.cs?foes.some(f=>f.dv>0)?L2('It is dividing! Hit now!','إنه ينقسم! اضرب الآن!'):L2('Cut them all down','احصدها كلها'):L2('Hold the scythe 🌾','أمسك المنجل 🌾')):L2('He sleeps on the farm. Wake him when you are ready','نائم في المزرعة. أيقظه عندما تستعد');},
+    text:()=>L2(`The Slime King was good and guarded this farm, until a strange infection made him wild. He divides: one becomes two identical kings! Cut the infection out of them all with the scythe.`,`كان ملك السلايم طيبًا يحرس المزرعة، ثم أصابته عدوى غريبة فصار شرسًا. إنه ينقسم فيصبح الواحد اثنين متطابقين! احصد العدوى منهم كلهم بالمنجل لتحرره.`),
     tick(dt){slimeTick(dt);},
-    done(){S.sl=Array.from({length:8},()=>({g:1,cd:0}));for(let x=27;x<=41;x++)for(let z=29;z<=43;z++)for(let j=0;j<3;j++)if(get(x,gy()-j,z)===AIR&&hyp(x-34,z-36)<6.5)setBlock(x,gy()-j,z,WATER);say(L2('That was division: one becomes two identical ones. Only a few tiny, friendly slimes are left.','هذا هو الانقسام: واحد يصبح اثنين متطابقين. لم يبقَ إلا سلايمات صغيرة طيبة.'),8);smp('splash0',.8);},
+    done(){S.sl=Array.from({length:8},()=>({g:1,cd:0}));for(let x=27;x<=41;x++)for(let z=29;z<=43;z++)for(let j=0;j<3;j++)if(get(x,gy()-j,z)===AIR&&hyp(x-34,z-36)<6.5)setBlock(x,gy()-j,z,WATER);say(L2('He is free and good again! And that was division: one becomes two identical ones. But who made him ill?','تحرر وعاد طيبًا! وهذا هو الانقسام: واحد يصبح اثنين متطابقين. لكن من الذي أصابه بالعدوى؟'),8);smp('splash0',.8);},
     spots(){const y=gy()+1;if(S.sw||S.sf)return[];if(!S.cs)return[{x:81.5,y,z:50.5,h:2.2,r:3.6,far:26,label:'👑 '+L2('Wake the Slime King','أيقظ ملك السلايم'),icon:'⚔️',go:slimeStart}];
       return S.cs.cut?S.sl.map((s,i)=>{const[x,z]=SLP(i);return{x:x+.5,y,z:z+.5,h:1.3,far:9,label:L2('Cut it','احصده')+' 🌾',icon:'🌾',go:()=>{S.sl.splice(i,1);swing=1;smp('cloth',.9);pop3(x+.5,y+.4,z+.5,7,24);if(!S.sl.length)S.sw=1;store();}};}):[];}},
   {id:'hydra',icon:'🐙',need:[2,3,4],reward:{[CRYSTAL]:3,[FISH]:3},count:()=>Object.keys(S.inf||{}).length,start(){S.inf={};S.hy=[{r:0,b:.3}];},
@@ -1332,7 +1335,10 @@ EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['Th
     spots(){return S.shieldT?[]:[['slm',65,62,L2('Shield the slimes (all the same)','احمِ السلايمات (كلها متطابقة)')],['rab',71,66,L2('Shield the sheep (all different)','احمِ الخراف (كلها مختلفة)')]].map(([p,x,z,l])=>lever(x,z,l,()=>{S.pick=p;S.shieldT=.01;smp('latch',.8);tone(300,.8,{to:900,v:.1,wet:1});say(L2('The shield is up. The wind is coming!','ارتفع الدرع. الريح قادمة!'),4);},{icon:'🛡️',y:ground(x,z)+1}));},
     draw(t,on){if(on&&!S.shieldT)for(const[x,z]of[[65,62],[71,66]])put3('lever',place3(x+.5,ground(x,z)+1,z+.5,0),{pose:{arm:[0,0,.4]}});}},
   sortQ('parents',{id:'parents',icon:'🏡',reward:{[CRYSTAL]:4,[LAMP]:6},name:()=>L2('Take the little ones home','أوصل الصغار إلى بيوتهم'),done(){fireworks(16);},
-    text:()=>L2(`One house is for those from a single parent, the other for those with two. Take each little one home.`,`بيت لمن جاء من أحد الأبوين فقط، وبيت لمن له أبوان. أوصل كل صغير إلى بيته.`)})
+    text:()=>L2(`One house is for those from a single parent, the other for those with two. Take each little one home.`,`بيت لمن جاء من أحد الأبوين فقط، وبيت لمن له أبوان. أوصل كل صغير إلى بيته.`)}),
+  {id:'raid',icon:'🌀',need:[1,1,1],reward:{[CRYSTAL]:5,[INGOT]:5,[LAMP]:6},count:()=>raidCount(),target:()=>raidTarget(),start:raidStart,plan:()=>raidPlan(),name:()=>raidName(),tip:()=>raidTip(),tick:dt=>raidTick(dt),spots:()=>raidSpots(),
+    text:()=>L2(`Followers of the Infection King came out of the old portal. They are stealing your treasure! After them!`,`خرج أتباع ملك العدوى من البوابة القديمة، وهم يسرقون كنوزك! الحق بهم!`),
+    done(){fireworks(16);say(L2('Everything is home again, and the infection will never come back!','عاد كل شيء إلى المزرعة، ولن تعود العدوى أبدًا!'),7);}}
 ]});
 
 /* ========== 2. life cycles: the jungle ========== */
@@ -1713,7 +1719,7 @@ const roofs=()=>{const o=[];S.cat.forEach((c,i)=>{if(c.st!==2)return;const[x,z]=
 const crops=()=>S.pl.filter(p=>p.g>=.6&&!p.w).map(p=>({p,x:p.x,y:gy()+1,z:p.z,secs:3,bite(){p.g=.2;burst(p.x+.5,gy()+1.4,p.z+.5,7,16,4,.12);say(L2('A zombie trampled a plant! Its root is still alive and it will grow again. Lamps and fences keep zombies away.','داس زومبي على نبتة! جذرها ما زال حيًا وستنمو من جديد. الفوانيس والأسوار تبعد الزومبي.'),6);}}));
 const DANGER={
   cuttings:{prey:crops},slimes:{prey:crops},hydra:{},breed:{},butterfly:{prey:roofs},
-  parents:{boss:{k:'plague',s:2.1,name:['The Infection King','ملك العدوى'],hit:['He is the one who poisoned the pools! Jump when he lands, then hit him!','هو الذي سمّم البرك! اقفز عندما يهبط ثم اضربه!']}},
+  raid:{boss:{k:'plague',s:2.1,name:['The Infection King','ملك العدوى'],ready:['The Infection King is waiting','ملك العدوى ينتظرك'],call:['Challenge ','تحدَّ '],hit:['Jump when he lands, then hit him!','اقفز عندما يهبط ثم اضربه!']}},
   pollen:{boss:{k:'spider',s:2.1,name:['The Spider Queen','ملكة العناكب'],hit:['She leaps at you. Jump when she lands, then hit her!','تقفز نحوك. اقفز عندما تهبط ثم اضربها!']}},
   spheres:{boss:{k:'coregolem',s:2.1,name:['The Core Giant','عملاق اللب'],hit:['Dodge the fire. Pour water next to him to cool him!','تفادَ النار، وصبّ الماء بجانبه ليبرد!']}},
   tsunami:{boss:{k:'magma',s:2.8,shoot:1,name:['The Volcano King','ملك البراكين'],hit:['Dodge the fire. Pour water next to him to cool him!','تفادَ النار، وصبّ الماء بجانبه ليبرد!']}},
@@ -1724,10 +1730,10 @@ const plan5=()=>cur()&&qs===1?DANGER[cur().id]||{}:{};
 const lightAltar=()=>{S.bossOn=1;S.bw=3;S.rest=0;foes=[];P.hp=10;quake=1.5;smp('boom',.5,{wet:1});tone(70,3,{type:'sawtooth',to:40,v:.2,lp:300,wet:1});say(L2('The ground is shaking... here it comes!','الأرض تهتز... ها هو قادم!'),4);};
 for(const e of EPISODES)if(e.subject)for(const k of e.quests){const d=DANGER[k.id];if(!d||!d.boss)continue;const c=k.count,n=k.name,t=k.tip,g=k.target,sp=k.spots;
   const wait=()=>danger()&&!S.won&&c.call(k)>=needOf(k);
-  k.bossTime=wait;k.count=()=>wait()?Math.max(0,needOf(k)-1):c.call(k);k.name=()=>wait()?S.bossOn?L2(...d.boss.name):L2('The altar is ready','المذبح جاهز'):n.call(k);
+  k.bossTime=wait;k.count=()=>wait()?Math.max(0,needOf(k)-1):c.call(k);k.name=()=>wait()?S.bossOn?L2(...d.boss.name):d.boss.ready?L2(...d.boss.ready):L2('The altar is ready','المذبح جاهز'):n.call(k);
   k.tip=()=>wait()?S.bossOn?foes.some(f=>f.dizzy>0)?L2('⭐ Now! Hit!','⭐ الآن! اضرب!'):L2('Jump when it lands!','اقفز عندما يهبط!'):L2('Eat, hold your sword, then light it when you are ready','كُل واحمل سيفك، ثم أشعله عندما تكون مستعدًا'):t?t.call(k)||'':'';
   k.target=()=>{if(wait()){if(!S.bossOn&&S.ba)return[S.ba[0]-.5,0,S.ba[2]-.5];const f=foes.find(f=>f.boss)||foes[0];return f?[f.x-.5,0,f.z-.5]:[P.x,0,P.z];}return g?g.call(k):null;};
-  k.spots=()=>wait()?S.bossOn||!S.ba?[]:[{x:S.ba[0],y:S.ba[1],z:S.ba[2],h:1.8,r:3.2,far:30,icon:'🔥',label:L2('Light it: call ','أشعله لتنادي ')+L2(...d.boss.name),go:lightAltar}]:sp?sp.call(k):[];}
+  k.spots=()=>wait()?S.bossOn||!S.ba?[]:[{x:S.ba[0],y:S.ba[1],z:S.ba[2],h:1.8,r:3.2,far:30,icon:'🔥',label:(d.boss.call?L2(...d.boss.call):L2('Light it: call ','أشعله لتنادي '))+L2(...d.boss.name),go:lightAltar}]:sp?sp.call(k):[];}
 const inFight=()=>foes.some(f=>f.boss||f.ag>0&&f.k!=='cage');
 
 /* ---------- where and when they appear ---------- */
@@ -1748,7 +1754,7 @@ function clearFoes(){foes=[];shots=[];spawnT=8;S.bossOn=0;}
 const count=f=>foes.reduce((a,m)=>a+(f(m)?1:0),0);
 /* one try to add one mob; every rule in the monster book is decided here */
 function nature(dt){
-  if((spawnT-=dt)>0||S.bossOn||cur()&&cur().id==='hydra'&&qs===1&&!shut())return;spawnT=by([9,3.5,2.6]);
+  if((spawnT-=dt)>0||S.bossOn||S.nw||cur()&&cur().id==='hydra'&&qs===1&&!shut())return;spawnT=by([9,3.5,2.6]);
   const deep=P.y<gy()-5&&roof[Math.floor(P.x)+W*Math.floor(P.z)]>P.y+3,wild=count(m=>FOE[m.k].dark),hot=count(m=>FOE[m.k].hot),raid=count(m=>m.raid);
   if(raid>=by([2,4,6]))return;
   for(let i=0;i<24;i++){
@@ -1941,7 +1947,7 @@ const CELLS=()=>by([4,6,8]),kingS=()=>by([1.4,1.7,1.8]);
 const holdScythe=()=>owns(HAT)&&(auto()||HOT[sel]===HAT);
 function slimeStart(){smp('gloom0',.8,{wet:1});shake=.5;S.rest=0;
   if(!danger()){S.sl=[{g:1,cd:0}];S.cs={t:2.2};say(L2('Look! He gets narrow in the middle...','انظر! إنه يضيق من الوسط...'),3);return;}
-  const hp=by([10,26,40]);S.sf={open:1};P.hp=10;const m=foe('cube',81.5,gy()+1.05,50.5,{cell:1,raid:1,split:0,s:kingS(),hp,gr:1,ag:9});m.dv=1.8;say('👑 '+L2('The Slime King! Watch: one becomes two!','ملك السلايم! انظر: الواحد يصبح اثنين!'),4);}
+  const hp=by([10,26,40]);S.sf={open:1};P.hp=10;const m=foe('cube',81.5,gy()+1.05,50.5,{cell:1,raid:1,split:0,s:kingS(),hp,gr:1,ag:9});m.dv=1.8;say('👑 '+L2('The infection made him wild! Watch: one becomes two!','العدوى جعلته شرسًا! انظر: الواحد يصبح اثنين!'),4);}
 function slimeTick(dt){
   if(S.cs){if(S.cs.cut)return;S.sl.forEach(s=>s.g=Math.min(1,s.g+dt/1.5));if((S.cs.t-=dt)<0){const n=S.sl.length;S.cs.t=3;for(let i=n;i<2*n;i++){S.sl.push({g:.2,cd:0});const[x,z]=SLP(i);pop3(x+.5,gy()+1.5,z+.5,0,20);}S.sl.forEach(s=>s.g=.3);smp('bubble',.9);chime([60+n*2,67+n*2]);say(L2(n+' divided and became '+2*n+' identical ones!','انقسم '+n+' فصار العدد '+2*n+'، وكلها متطابقة!'),3);if(2*n>=by([4,8,8])){S.cs.cut=1;}}return;}
   if(!S.sf)return;const cs=foes.filter(f=>f.cell);if(!cs.length){S.sf=null;return;}/* left alone or loaded again: he sleeps again */
@@ -1952,25 +1958,26 @@ function slimeTick(dt){
     else{m.gr=Math.min(1,m.gr+dt/(O?2.2:by([18,13,11])));m.s=kingS()*(.62+.38*m.gr);if(m.gr>=1&&n<CELLS()&&Math.abs(m.vy)<1){m.dv=O?1.5:2.2;n++;tone(220,1.4,{to:420,v:.08,wet:1});}}}
 }
 /* while he divides he stretches and gets narrow in the middle, like the cell in the school book */
-function cellDraw(m,t){const u=m.dv>0?clamp(1-m.dv/2,.05,1):0,s=m.s,o={tint:m.ice>0?[.5,.85,1.6]:undefined,flash:m.flash>0?.6:0,r:4,far:60},A=m.a+Math.PI;
+function cellDraw(m,t){const u=m.dv>0?clamp(1-m.dv/2,.05,1):0,s=m.s,o={tint:m.ice>0?[.5,.85,1.6]:[1.05,.62,1.2],/* the infection */flash:m.flash>0?.6:0,r:4,far:60},A=m.a+Math.PI;
   const one=(x,z,k,sy)=>{put3('cube',place3(x,m.y,z,A,k,sy),o);put3('crown',place3(x,m.y+.87*sy,z,A,k*.7),{far:60});};
   if(!u){const h=clamp(m.vy,-6,6)*.03;one(m.x,m.z,s*(1-h*.5),s*(1+h));return;}
   const d=s*(.12+u*.5),k=s*(1-u*.3),w=Math.sin(t*14)*.03*s,cx=Math.cos(A)*(d+w),cz=-Math.sin(A)*(d+w);one(m.x+cx,m.z+cz,k,k);one(m.x-cx,m.z-cz,k,k);put3('cube',place3(m.x,m.y+k*.2,m.z,A,s*(.8-u*.5),s*(.8-u*.5)),o);}
 /* the king asleep before the fight, and in the version without enemies */
 function slimeDraw(t){if(q>1||S.sw||S.sf&&foes.some(f=>f.cell))return;const y=gy()+1;
   if(S.cs){S.sl.forEach((s,i)=>{const[x,z]=SLP(i),k=.9*(.6+.4*s.g),n=!S.cs.cut&&s.g>=1&&S.cs.t<1.4?.5-S.cs.t*.35:0;for(const e of n?[-1,1]:[0])put3('cube',place3(x+.5+e*n*.7,y,z+.5,Math.PI,k*(1-n*.3),k*(1-n*.2)));});return;}
-  const b=Math.sin(t*1.6)*.05,s=kingS()*1.25;put3('cube',place3(81.5,y,50.5,-1.8,s*(1.12-b),s*(.62+b)),{far:80});put3('crown',place3(81.5,y+.87*s*(.62+b),50.5,-1.8,s*.8),{far:80});}
+  const b=Math.sin(t*1.6)*.05,s=kingS()*1.25;put3('cube',place3(81.5,y,50.5,-1.8,s*(1.12-b),s*(.62+b)),{far:80,tint:[1.05,.62,1.2]});put3('crown',place3(81.5,y+.87*s*(.62+b),50.5,-1.8,s*.8),{far:80});}
 
 /* ---------- rare finds, closed places and the notebook ----------
    Every finished mission gives one rare find with a real power. The next place is closed until that find is used there.
    FINDS: id -> [icon, name, what it does, active seconds between uses (0 = always on), power bit]. LOCKS: quest id -> how its place is closed. */
-const HAT=140,SBOOT=141,HHEART=142,WHIST=143,SHIELD=144,WINGS=145,SPRING=146,CLOCKR=147,HONEY=148,PETALR=149,HAMMER=150,RING=151,QHAM=152,FBOOT=153,WPEARL=154,HORN=156,STAFF=157,CHISEL=158,CLOAK=159,SEEDS=160,CROWN=161;
+const HAT=140,SBOOT=141,HHEART=142,WHIST=143,SHIELD=144,WINGS=145,SPRING=146,CLOCKR=147,HONEY=148,PETALR=149,HAMMER=150,RING=151,QHAM=152,FBOOT=153,WPEARL=154,HORN=156,STAFF=157,CHISEL=158,CLOAK=159,SEEDS=160,CROWN=161,PFIRE=162;
 const FINDS={
   [HAT]:['🌾',['Farmer\'s scythe','منجل المزارع'],['A weapon! Its wide swing hits everything near and it is the only thing that cuts slimes. Hold it and hit.','سلاح! ضربته الواسعة تصيب كل من حولك، ولا يحصد السلايم غيره. أمسكه واضرب.'],0],
   [SBOOT]:['🥾',['Slime boots','حذاء السلايم'],['You jump over tall walls!','تقفز به فوق الجدران العالية!'],0],
   [HHEART]:['💚',['Hydra heart','قلب الهيدرا'],['Your hearts grow back very fast, and poison fog cannot stop you.','قلوبك تعود بسرعة كبيرة، والضباب السام لا يوقفك.'],0],
   [WHIST]:['📯',['Herd horn','بوق القطيع'],['Use it: an invisible herd runs over every monster near you!','استخدمه: يهجم القطيع على كل الوحوش القريبة منك!'],12],
   [SHIELD]:['🛡️',['Hero\'s shield','درع البطل'],['Stops all arrows and fire, and every second hit.','يصدّ كل السهام والنار، ويصدّ ضربة من كل ضربتين.'],0],
+  [PFIRE]:['🪔',['Portal lamp','مصباح البوابة'],['Use it: it lights old portals, and its fire burns every monster near you!','استخدمه: يشعل البوابات القديمة، وناره تحرق كل الوحوش القريبة منك!'],8],
   [WINGS]:['🦋',['Butterfly wings','أجنحة الفراشة'],['Hold jump while falling to glide.','استمر بالضغط على القفز أثناء السقوط لتطير بهدوء.'],0,3],
   [SPRING]:['🦗',['Locust legs','أرجل الجرادة'],['Press jump again in mid-air for a second jump.','اضغط القفز مرة ثانية في الهواء لتقفز قفزة أخرى.'],0,1],
   [CLOCKR]:['⏳',['Life clock','ساعة الحياة'],['Use it: every monster freezes in time for 6 seconds!','استخدمها: يتجمد الوقت لكل الوحوش 6 ثوانٍ!'],18],
@@ -1990,7 +1997,7 @@ const FINDS={
 for(const id in FINDS){const f=FINDS[id];ITEMS[id]=['find'+id,f[1][0],f[1][1],f[0]];}
 ITEMS[HAT][3]=g=>{g.lineCap='round';g.strokeStyle='#7a4e28';g.lineWidth=7;g.beginPath();g.moveTo(14,58);g.lineTo(42,12);g.stroke();g.fillStyle='#e6edf4';g.strokeStyle='#5a6470';g.lineWidth=2.5;g.beginPath();g.moveTo(44,8);g.quadraticCurveTo(12,2,4,30);g.quadraticCurveTo(18,14,40,19);g.closePath();g.fill();g.stroke();};
 /* the find each mission gives */
-const PRIZE={cuttings:HAT,slimes:SBOOT,hydra:HHEART,breed:WHIST,shield:SHIELD,parents:CROWN, butterfly:WINGS,locust:SPRING,wheel:CLOCKR,nests:HONEY,flower:PETALR,pollen:CROWN,
+const PRIZE={cuttings:HAT,slimes:SBOOT,hydra:HHEART,breed:WHIST,shield:SHIELD,parents:PFIRE,raid:CROWN, butterfly:WINGS,locust:SPRING,wheel:CLOCKR,nests:HONEY,flower:PETALR,pollen:CROWN,
   core:HAMMER,globe:RING,plates:QHAM,spheres:CROWN, volc:FBOOT,lava:WPEARL,quake:SHIELD,drill:HORN,tsunami:CROWN, gates:STAFF,kinds:CHISEL,erosion:CLOAK,soil:SEEDS,farm:CROWN};
 const isFind=id=>!!FINDS[id],active=id=>isFind(id)&&FINDS[id][3]>0,owns=id=>ep>0&&have(id)>0;
 /* kind: show (press at the sign), jump (get over the wall), walk (only the find lets you through), use (use the find there), seal (break the seals), guard (beat the guards), lift (a wind throws you over) */
@@ -2098,6 +2105,7 @@ function useFind(id){
   if(id===CLOCKR){shots=[];for(const m of around(24))m.ice=m.boss?4:6;tone(900,1.4,{to:200,v:.12,wet:1});burst(P.x,P.y+1.5,P.z,10,40,10,.14,{g:0});}
   if(id===PETALR){P.hp=10;energy=Math.max(energy,15);chime([72,76,79,84]);burst(P.x,P.y+1,P.z,17,40,5,.14,{g:1});}
   if(id===QHAM){shake=1;smp('boom',.9,{wet:1});rumble(1,300);for(let i=0;i<40;i++){const a=i/40*6.283;burst(P.x+Math.cos(a)*(2+i%3*2.4),P.y+.2,P.z+Math.sin(a)*(2+i%3*2.4),3,2,6,.24);}for(const m of around(8)){hitFoe(m,m.boss?6:4,.6);if(foes.includes(m)&&!m.boss)m.ice=2;else if(m.boss){m.st='dizzy';m.dizzy=3;}}}
+  if(id===PFIRE){hiss(.7,{f:900,to:2600,v:.3});smp('fw0',.5);for(let i=0;i<30;i++){const a=i/30*6.283;burst(P.x+Math.cos(a)*3.5,P.y+.4,P.z+Math.sin(a)*3.5,33,2,4,.2,{g:-2});}for(const m of around(7))hitFoe(m,m.boss?5:4,.8);if(raidOn()&&hyp(P.x-PT[0]-1,P.z-PT[1]-.5)<6)lightDoor();}
   if(id===STAFF){hiss(.8,{f:4000,to:900,v:.25});tone(1400,.6,{to:2200,v:.07,wet:1});burst(P.x,P.y+1,P.z,14,50,11,.18,{g:2});for(const m of around(9)){m.ice=m.boss?2.5:5;hitFoe(m,2,0);}}
   if(shut()&&LOCKS[k.id].kind==='use'&&opens(q)===id){const l=LOCKS[k.id];if(hyp(P.x-l.x-.5,P.z-l.z-.5)<l.r+6)openLock(k);}
   hud();
@@ -2136,6 +2144,7 @@ const blocksOf=k=>{const c={};for(const[x,y,z,b]of k.plan()){const o=c[b]=c[b]||
 const tick3=(n,need,l)=>[l,n>=need,Math.min(n,need)+'/'+need];
 const STEPS={
   cuttings:k=>PLANTS.map((p,i)=>tick3(grownOf(i),needOf(k)/3,p[1]+' '+[L2('from a stem','من الساق'),L2('from a root','من الجذر'),L2('from a leaf','من الورقة')][i])),
+  raid:()=>raidSteps(),
   slimes:()=>[[L2('Wake the Slime King','أيقظ ملك السلايم'),!!(S.sf||S.cs||S.sw)],[L2('Cut every copy with the scythe','احصد كل النسخ بالمنجل'),!!S.sw]],hydra:k=>[tick3(k.count(),needOf(k),L2('Infected pools healed with a cleansing bud','برك مصابة عالجها برعم التطهير'))],
   breed:()=>[[L2('Feed the two glowing sheep to get the lamb on the stand','أطعم الخروفين المضيئين لتحصل على الحمل الذي على المنصة'),(S.lb||0)>=needOf(QUESTS.find(k=>k.id==='breed'))]],shield:()=>[[L2('Shield the right herd','احمِ القطيع المناسب'),!!S.saved]],
   butterfly:k=>S.cat.slice(0,3).map((c,i)=>[L2('Little one ','الصغير ')+(i+1)+': '+[L2('egg','بيضة'),L2('larva','يرقة'),L2('pupa','عذراء'),L2('butterfly','فراشة')][c.st],c.st===3]).sort((a,b)=>b[1]-a[1]).slice(0,needOf(k)),
@@ -2159,8 +2168,114 @@ function drawTodo(){const N=$('page');N.innerHTML='';N.dir=lang==='ar'?'rtl':'lt
   const own=Object.keys(FINDS).map(Number).filter(id=>have(id));if(own.length){add('h',L2('My rare finds','كنوزي النادرة'));for(const id of own)add('find',FINDS[id][0]+' '+L2(...FINDS[id][1])+': '+L2(...FINDS[id][2]));}}
 function openTodo(){if(!playing)return;if(bag)closeBag();openBag('todo');}
 
+/* ---------- island 1, the last mission: the raid and the infected island ----------
+   The Infection King made the good Slime King ill (mission 2), poisoned the pools (mission 3) and now sends his followers to steal.
+   They flee through a portal and break it. The child repairs it, lights it with the portal lamp, crosses to the infected island
+   (S.nw=1: the same save, another world, its own edits), opens the stolen chests, beats the king and brings everything home.
+   S.rd={s:stage,t}: 0 they run, 1 repair the frame, 2 light it, 3 open. S.lt: what was stolen, in three chests. S.bx: chests opened. S.oe: changes made to the other world. */
+const PT=[68,88],AR=[55,66],EX=[55,33],BXS=[[34,44],[78,44],[56,86]],NZ=[[56,60,9],[34,44,7],[78,44,7],[56,86,7],[56,24,12]];
+const frameOf=([x,z],y=gy())=>{const o=[];for(let i=-1;i<=2;i++)o.push([x+i,y,z,BASALT]);for(let j=1;j<4;j++)o.push([x-1,y+j,z,BASALT],[x+2,y+j,z,BASALT]);for(let i=-1;i<=2;i++)o.push([x+i,y+4,z,BASALT]);return o;};
+const brokenOf=()=>{const y=gy();return[[PT[0]-1,y+3,PT[1]],[PT[0]+2,y+3,PT[1]],[PT[0],y+4,PT[1]]];};
+const raidOn=()=>ep===1&&qs===1&&!!cur()&&cur().id==='raid'&&!!S.rd;
+const boxesN=()=>Object.keys(S.bx||{}).length;
+/* reaching 1 calls the king; after him it waits for the way home */const raidCount=()=>S.hm||boxesN()===3&&danger()&&!S.won?1:0;
+const raidPlan=()=>raidOn()&&S.rd.s===1&&!S.nw?frameOf(PT):[];
+/* the way home: the portal you came through, and after the victory another one beside the throne */
+const doorsHere=()=>!raidOn()?[]:S.nw?(S.cl!==undefined?[AR,EX]:[AR]):S.rd.s>=3||S.rd.s===0?[PT]:[];
+
+function raidStart(){
+  if(S.rd)return;S.rd={s:0,t:0};S.bx={};S.hm=0;S.won=0;S.bossOn=0;S.ba=null;S.cl=undefined;S.al=null;S.lt=[{},{},{}];if(!have(PFIRE))giveFind(EPISODES[1].quests.find(k=>k.id==='parents'),true);
+  for(const[x,y,z,b]of frameOf(PT))if(get(x,y,z)!==b)setBlock(x,y,z,b);for(let i=0;i<2;i++)for(let j=1;j<4;j++)if(get(PT[0]+i,gy()+j,PT[1])!==AIR)setBlock(PT[0]+i,gy()+j,PT[1],AIR);
+  /* they start where the child can see them */const a=P.yaw;S.rd.a=[clamp(P.x-Math.sin(a)*7,4,W-4),clamp(P.z-Math.cos(a)*7,4,D-4)];}
+const RUNN=()=>by([3,4,5]),runSecs=()=>clamp(hyp(S.rd.a[0]-PT[0]-1,S.rd.a[1]-PT[1])/6.5,3,8);
+const LOOTY=[CRYSTAL,INGOT,RAW,COAL,LAMP];
+function steal(){for(const id of LOOTY){const n=have(id);if(!n)continue;for(let i=0;i<3;i++){const c=Math.floor(n/3)+(i<n%3?1:0);if(c)S.lt[i][id]=c;}inv[id]=0;}HOT=HOT.map(b=>LOOTY.includes(b)?0:b);drawBar();}
+function raidTick(dt){
+  if(!raidOn())return;const R=S.rd;R.t+=dt;
+  if(S.nw){nwTick(dt);return;}
+  if(R.s===0){
+    if(!R.g){R.g=1;steal();smp('gloom0',.9,{wet:1});quake=.8;tone(70,1.6,{type:'sawtooth',to:45,v:.18,lp:300,wet:1});}
+    if(R.t>runSecs()+RUNN()*.7+.4){R.s=1;for(const[x,y,z]of brokenOf()){setBlock(x,y,z,AIR);burst(x+.5,y+.5,z+.5,43,14,6,.2);}smp('boom',.8,{wet:1});shake=.8;chime([60,55,50]);gain(BASALT,3);equip(BASALT);findGhosts();
+      brief('🌀',L2('They broke the portal!','كسروا البوابة خلفهم!'),L2('The thieves fled to their island with your crystals, iron and lamps. Put 3 stones back into the portal frame, then light it!','هرب اللصوص إلى جزيرتهم ومعهم بلوراتك وحديدك وفوانيسك. أعد 3 حجارة إلى إطار البوابة ثم أشعلها!'),11);store();}}
+  else if(R.s===1){const m=raidPlan().filter(c=>get(c[0],c[1],c[2])!==c[3]).length;if(!m){R.s=2;chime([67,72,79]);equip(PFIRE);say(L2('The frame is whole again! Now light it.','اكتمل إطار البوابة! أشعلها الآن.'),4);store();}else if(have(BASALT)<m&&!drops.some(d=>d.item===BASALT))gain(BASALT,m-have(BASALT));}
+  else if(R.s===3)doorTick(dt);
+}
+function lightDoor(){if(!raidOn()||S.nw||S.rd.s!==2)return;S.rd.s=3;S.po=0;smp('fw0',.7);tone(110,2.4,{type:'sawtooth',to:330,v:.14,lp:900,wet:1});quake=.6;for(let i=0;i<5;i++)pop3(PT[0]+1,gy()+1+i*.7,PT[1]+.5,47,14);say(L2('The portal is open! Step in when you are ready.','انفتحت البوابة! ادخلها عندما تستعد.'),5);store();hud();}
+/* standing in a portal for a moment takes you through it */
+let doorT=0;
+function doorTick(dt){const d=doorsHere().find(([x,z])=>Math.abs(P.x-x-1)<1&&Math.abs(P.z-z-.5)<.65&&P.y>gy()&&P.y<gy()+4);if(!d){doorT=0;S.po=0;return;}if(S.po||S.bossOn)return;if(!doorT)tone(180,.9,{to:720,v:.12,wet:1});if((doorT+=dt)>.7){doorT=0;travel();}}
+function travel(){
+  const e=S.oe||{};S.oe=edits;edits=e;S.nw=S.nw?0:1;S.hold=null;time=.15;S.po=1;S.al=null;P.hp=10;const j=JSON.parse(JSON.stringify(save()));j.p=S.nw?[AR[0]+1,gy()+1.1,AR[1]-2.5,0,0,false,10]:[PT[0]+1,gy()+1.1,PT[1]-2.5,0,0,false,10];
+  load(j);P.hurt=.4;smp('boom',.5,{wet:1,r:1.5});for(let i=0;i<4;i++)pop3(P.x,P.y+i*.5,P.z,47,14);
+  if(S.nw){wx={lock:1,ash:1};wxT=1e9;if(!S.nv){S.nv=1;brief('☣️',L2('The infected island','جزيرة العدوى'),L2('This is where the Infection King lives. Everything here is ill. Find the 3 stolen chests, and do not fall into the lava!','هنا يسكن ملك العدوى، وكل شيء هنا مريض. اعثر على الصناديق الثلاثة المسروقة، واحذر السقوط في اللابة!'),11);}}
+  else{wx={};wxT=20;if(boxesN()===3&&(!danger()||S.won))S.hm=1;}
+  store();hud();}
+
+/* ---------- the infected island ---------- */
+function nwWorld(){
+  const g=gy(),C=NZ[0],road=(x,z)=>{for(const[a,b]of NZ.slice(1)){const dx=a-C[0],dz=b-C[1],t=clamp(((x-C[0])*dx+(z-C[1])*dz)/(dx*dx+dz*dz),0,1);if(hyp(x-C[0]-dx*t,z-C[1]-dz*t)<2.4)return true;}return false;};
+  const L=new Uint8Array(W*D),Y=new Int16Array(W*D),V=new Uint8Array(W*D);
+  for(let x=0;x<W;x++)for(let z=0;z<D;z++){
+    const near=Math.min(...NZ.map(q=>hyp(x-q[0],z-q[1])-q[2])),way=near<=0||road(x,z),r=hyp(x-56,z-55)+(noise(x/9,z/9,61)-.5)*12;
+    const lava=!way&&(r>45||near>1.5&&noise(x/8,z/8,62)>.57),h=lava?g-1:/* one block deep: you can always step out */way?g:g+Math.min(6,Math.max(0,Math.floor(Math.min(near/1.6,(noise(x/11,z/11,63)-.45)*16))));
+    const i=x+z*W;L[i]=lava;Y[i]=h;V[i]=near<=0?1:0;}
+  /* hills rise one block at a time, so nothing here can hold a child */
+  for(const s of[1,-1])for(let a=0;a<W;a++)for(let c=0;c<D;c++){const x=s>0?a:W-1-a,z=s>0?c:D-1-c,i=x+z*W;if(x-s>=0&&x-s<W)Y[i]=Math.min(Y[i],Y[i-s]+1);if(z-s>=0&&z-s<D)Y[i]=Math.min(Y[i],Y[i-s*W]+1);}
+  for(let x=0;x<W;x++)for(let z=0;z<D;z++){const i=x+z*W,h=Y[i],lava=L[i];
+    put(x,0,z,BED);for(let y=1;y<=h;y++)put(x,y,z,y===h&&!lava&&(V[i]||noise(x/5,z/5,64)>.5)?OLD:BASALT);if(lava)put(x,g,z,LAVA);
+    topY=Math.max(topY,h);}
+  /* giant sick mushrooms, with a light under the cap */
+  for(let x=5;x<W-5;x+=3)for(let z=5;z<D-5;z+=3){if(rnd(x,z,65)>.13||NZ.some(q=>hyp(x-q[0],z-q[1])<q[2]+3)||road(x,z)||road(x+2,z)||road(x-2,z)||road(x,z+2)||road(x,z-2))continue;let y=H-1;while(y>0&&get(x,y,z)===AIR)y--;if(get(x,y,z)===LAVA)continue;const n=4+Math.floor(rnd(x,z,66)*3);for(let j=1;j<=n;j++)put(x,y+j,z,WOOD);for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(hyp(i,k)<2.5){put(x+i,y+n+1,z+k,BLOSSOM);if(hyp(i,k)<1.5)put(x+i,y+n+2,z+k,BLOSSOM);}put(x+1,y+n,z,LAMP);}
+  /* lamps along the way, the throne and its pillars */
+  for(const[a,b]of NZ.slice(1))for(const t of[.45,.75]){const l=hyp(a-C[0],b-C[1]),x=Math.round(C[0]+(a-C[0])*t-(b-C[1])/l*2),z=Math.round(C[1]+(b-C[1])*t+(a-C[0])/l*2);if(!NZ.some(q=>hyp(x-q[0],z-q[1])<q[2]-2)){put(x,g+1,z,BASALT);put(x,g+2,z,LAMP);}}
+  const[tx,tz]=NZ[4];for(let i=0;i<8;i++){const a=i/8*6.283+.39,x=Math.round(tx+Math.cos(a)*10.5),z=Math.round(tz+Math.sin(a)*10.5);for(let j=1;j<5;j++)put(x,g+j,z,OLD);put(x,g+5,z,LAMP);}
+  for(let i=-3;i<=3;i++)for(let k=0;k<3;k++)put(tx+i,g+1,tz-9+k,OLD);for(let i=-2;i<=2;i++)for(let j=2;j<7-Math.abs(i);j++)put(tx+i,g+j,tz-9,i%2?GEM:OLD);
+  for(const c of frameOf(AR,g))put(...c);
+  beacon=[MX,g,MX];SITE=[MX-11,g,MX];chest=[0,0,0];}
+function nwTick(dt){
+  doorTick(dt);if(!S.nw)return;
+  /* followers guard each chest */
+  if(danger())BXS.forEach(([x,z],i)=>{S.gn=S.gn||{};if(!S.bx[i]&&!S.gn[i]&&hyp(P.x-x,P.z-z)<13){S.gn[i]=1;const l=band?['zombie','skeleton','zombie']:['zombie'];for(let n=0;n<by([1,2,3]);n++){const a=n*2.1+1;foe(l[n%l.length],x+.5+Math.cos(a)*2.6,gy()+1.05,z+.5+Math.sin(a)*2.6,{hm:1,raid:1,sick:1,ag:9});}say(L2('Followers of the Infection King! Beat them and take your things back.','أتباع ملك العدوى! اهزمهم واسترجع أشياءك.'),4);}});
+  /* the freed Slime King pays back his debt: he divides, and all his copies jump on the giant */
+  const b=S.bossOn&&foes.find(f=>f.boss);if(!b)S.al=null;
+  else if(!S.al&&b.hp<b.max*.65){S.al={t:0,n:1,j:5};smp('bubble',1);chime([72,76,79,84]);brief('👑',L2('The Slime King is here to help!','جاء ملك السلايم ليساعدك!'),L2('You freed him, so he came through the portal after you. He divides: 1, 2, 4! When they jump on the giant, hit him!','أنت حررته، فتبعك عبر البوابة. إنه ينقسم: 1 ثم 2 ثم 4! عندما يقفزون على العملاق اضربه!'),7);}
+  if(S.al){const A=S.al;A.t+=dt;const n=A.t>3.4?4:A.t>1.7?2:1;if(n!==A.n){A.n=n;smp('bubble',.9);chime([60+n*3,67+n*3]);}if((A.j-=dt)<0&&b.st!=='leap'){A.j=by([7,8,9]);A.h=.6;b.st='dizzy';b.dizzy=by([4.5,3.4,2.8]);b.flash=.2;smp('gloomhit',.8);shake=.3;burst(b.x,b.y+2,b.z,0,24,5,.16);say(L2('⭐ They hold him! Hit now!','⭐ أمسكوا به! اضرب الآن!'),2.5);}A.h=Math.max(0,(A.h||0)-dt);}
+  /* when he falls the ground gets well again, ring by ring */
+  if(S.won&&S.cl===undefined){S.cl=0;for(const[x,y,z,c]of frameOf(EX))setBlock(x,y,z,c);brief('🌱',L2('The infection is over!','انتهت العدوى!'),L2('Look, the ground is turning green again. A portal opened beside the throne. Take your things home!','انظر، عادت الأرض خضراء! وانفتحت بوابة قرب العرش. عد بأشيائك إلى مزرعتك!'),10);store();}
+  if(S.cl!==undefined&&S.cl<13&&(S.ct=(S.ct||0)-dt)<0){S.ct=.35;const[x,z]=NZ[4],r=S.cl++;for(let i=-13;i<=13;i++)for(let k=-13;k<=13;k++){const d=hyp(i,k);if(d<r||d>=r+1)continue;let y=gy();if(get(x+i,y,z+k)===OLD&&get(x+i,y+1,z+k)===AIR){setBlock(x+i,y,z+k,GRASS);if(rnd(x+i,z+k,67)<.16)setBlock(x+i,y+1,z+k,rnd(x+i,z+k,68)<.4?FLOWER:TUFT);}}tone(400+r*40,.2,{to:600+r*40,v:.06,wet:1});}
+}
+function openBox(i){const[x,z]=BXS[i];S.bx[i]=1;const l=S.lt[i]||{};for(const id in l)gain(+id,l[id]);gain(CRYSTAL,1);gain(APPLE,1);smp('latch',.7);smp('creak',.6,{t:.15});smp('coins',.8,{t:.4});burst(x+.5,gy()+1.8,z+.5,10,30,7,.12,{g:9});drawBar();const n=boxesN();
+  say('🧰 '+L2('Yours again: ','استرجعت: ')+Object.keys({...l,[CRYSTAL]:1}).map(id=>((l[id]||0)+(+id===CRYSTAL?1:0))+' '+nameOf(+id)).join(L2(', ','، ')),4);
+  if(n===3){if(danger()){const g=gy();S.ba=[56.5,g+1.05,28.5];S.bp=[56.5,g+4,19.5];quake=1.6;smp('boom',.8,{wet:1});tone(60,3,{type:'sawtooth',to:38,v:.2,lp:300,wet:1});brief('👑',L2('The Infection King woke up!','استيقظ ملك العدوى!'),L2('He made the good Slime King ill, poisoned your pools and sent the thieves. He is waiting on his throne. Go and end it!','هو الذي أصاب ملك السلايم الطيب بالعدوى، وسمّم بركك، وأرسل اللصوص. إنه ينتظرك على عرشه. اذهب وأنهِ شره!'),12);}
+    else say(L2('You have everything! Go home through the portal.','استرجعت كل شيء! عد إلى المزرعة عبر البوابة.'),6);}
+  store();hud();}
+const doorSpot=([x,z],label,o={})=>({x:x+1,y:gy()+1,z:z+.5,h:3.9,far:60,label,...o});
+function raidSpots(){
+  if(!raidOn())return[];const R=S.rd,o=[];
+  if(!S.nw){if(R.s===1)o.push(doorSpot(PT,L2('Repair the portal','أصلح البوابة')));if(R.s===2)o.push(doorSpot(PT,L2('Light the portal','أشعل البوابة'),{icon:'🪔',r:3.6,go:lightDoor}));if(R.s===3)o.push(doorSpot(PT,L2('🌀 Step in','🌀 ادخل البوابة')));return o;}
+  BXS.forEach(([x,z],i)=>{if(S.bx[i])return;const g=danger()&&foes.some(f=>f.raid&&!f.boss&&hyp(f.x-x-.5,f.z-z-.5)<9);o.push({x:x+.5,y:gy()+1,z:z+.5,h:1.4,r:3,far:60,label:g?L2('Beat the guards first','اهزم الحراس أولًا'):'🧰 '+L2('Your stolen chest','صندوقك المسروق'),icon:'🧰',go:g?undefined:()=>openBox(i)});});
+  if(boxesN()===3)o.push(...doorsHere().map(d=>doorSpot(d,L2('🌀 Home','🌀 إلى المزرعة'))));return o;}
+function raidTarget(){if(!raidOn())return[PT[0]+.5,0,PT[1]];if(!S.nw)return[PT[0]+.5,0,PT[1]];const l=BXS.filter((_,i)=>!S.bx[i]).map(([x,z])=>[x,0,z]);return l.length?near2(l,()=>true):near2(doorsHere().map(([x,z])=>[x+.5,0,z]),()=>true);}
+const raidName=()=>!raidOn()||!S.nw?L2('Get the stolen treasure back','استرجع الكنز المسروق'):boxesN()<3?L2('Find the stolen chests','اعثر على الصناديق المسروقة'):L2('Take everything home','عد بكل شيء إلى المزرعة');
+const raidTip=()=>{if(!raidOn())return'';const s=S.rd.s;return S.nw?boxesN()<3?'🧰 \u2066'+boxesN()+'/3\u2069':L2('Step into the portal','ادخل البوابة'):s===0?L2('Follow the thieves!','الحق باللصوص!'):s===1?L2('Put the missing stones back','أعد الحجارة الناقصة إلى الإطار'):s===2?L2('Light it with the portal lamp 🪔','أشعلها بمصباح البوابة 🪔'):L2('Step into the portal','ادخل البوابة');};
+const raidSteps=()=>{const s=S.rd?S.rd.s:0;return[[L2('Repair the portal','أصلح البوابة'),s>=2],[L2('Light it with the portal lamp','أشعلها بمصباح البوابة'),s>=3],tick3(boxesN(),3,L2('Stolen chests','الصناديق المسروقة')),[L2('Come back home','عد إلى المزرعة'),!!S.hm]];};
+
+/* ---------- pictures ---------- */
+const slimeKing=(x,y,z,a,s,t,o={})=>{const h=Math.abs(Math.sin(t*2.6))*.1;put3('cube',place3(x,y+h*2*s,z,a,s*(1-h),s*(1+h)),{far:60,...o});put3('crown',place3(x,y+h*2*s+.87*s*(1+h),z,a,s*.75),{far:60});};
+function raidDraw(t){
+  if(!raidOn()||S.nw)return;const R=S.rd;if(R.s!==0||!R.g)return;const T=runSecs(),[ax,az]=R.a,bx=PT[0]+1,bz=PT[1]+.5;
+  for(let i=0;i<RUNN();i++){const u=(R.t-i*.7)/T;if(u<0||u>1)continue;const x=ax+(bx-ax)*u,z=az+(bz-az)*u,a=Math.atan2(bx-ax,bz-az),y=bare(x,z)+Math.abs(Math.sin(t*9+i))*.12,w=Math.sin(t*13+i)*.8;put3('zombie',place3(x,y,z,a,.95),{tint:[.95,.6,1.25],far:70,pose:{armL:[-2.9,0,0],armR:[-2.9,0,0],legL:[w,0,0],legR:[-w,0,0]}});put3(i%2?'chest':'berry',place3(x,y+2,z,a,i%2?.75:1.1),{far:70});}}
+function nwDraw(t){const g=gy()+1;
+  BXS.forEach(([x,z],i)=>{if(!S.bx||S.bx[i])return;put3('chest',place3(x+.5,g,z+.5,Math.atan2(56-x,60-z),1.25),{far:70});put3('arrow',place3(x+.5,g+2.6+Math.abs(Math.sin(t*3))*.5,z+.5,t*1.5,1),{glow:1,far:70});for(let k=0;k<4;k++)put3('cloud',place3(x+.5+Math.cos(k*1.57+t*.2)*4,g+.2+Math.sin(t+k)*.2,z+.5+Math.sin(k*1.57+t*.2)*4,k,1),{tint:[.5,.2,.6],far:60});});
+  /* he sits on his throne until you call him */
+  if(danger()&&!S.won&&!foes.some(f=>f.boss)){const up=boxesN()===3,n=up?Math.sin(t*2)*.08:.5+Math.sin(t*1.2)*.05;put3('plague',place3(56.5,g+.75,17.4,0,2.1),{far:90,r:6,pose:{head:[n,0,0],legL:[-1.4,0,.1],legR:[-1.4,0,-.1],armL:[-.35,0,0],armR:[-.35,0,0]}});put3('crown',place3(56.5,g+4.1-(up?0:.15),17.4,0,1),{far:90});}
+  const b=foes.find(f=>f.boss),A=S.al;if(A&&b)for(let i=0;i<A.n;i++){const a=i/A.n*6.283+t*.5,r=A.h>0?.8:3.2,y=A.h>0?b.y+2.4:g+Math.abs(Math.sin(t*5+i))*.6;slimeKing(b.x+Math.cos(a)*r,y,b.z+Math.sin(a)*r,-a-1.57,A.n===1?1:.75,t+i);}
+  if(S.won)slimeKing(60.5,g,29.5,2.6,1.1,t);}
+/* the shining sheet inside a portal */
+function doorBoxes(A,t){for(const[x,z]of doorsHere()){for(let i=0;i<2;i++)for(let j=0;j<3;j++)box(A,x+i+.5,gy()+1+j,z+.5+Math.sin(t*2+i+j)*.05,1,1,.12,0,47,1.6,(t*.09+i*.3)%1,(t*.13+j*.3)%1,.6);if(Math.random()<.35)burst(x+1+(Math.random()-.5)*2,gy()+1+Math.random()*3,z+.5,47,1,1.6,.1,{g:-1});}}
+
 let last=performance.now(),acc=0,slow=0,frames=0;
-const sunUp=()=>{const y=Math.sin(time*6.283);daylight=clamp(y*2.6+.42,0,1)*(ep?1-gloomy*.55:1);};
+const sunUp=()=>{const y=Math.sin(time*6.283);daylight=clamp(y*2.6+.42,0,1)*(ep?1-gloomy*.55:1);if(ep&&S.nw)daylight=.6;};
 /* day is about three quarters of the cycle on every island: seconds of day, then of night, for each age group */
 const DAYLEN=[[380,95],[330,110],[330,110]];
 const clockTick=dt=>{time=(time+dt/(2*DAYLEN[band][Math.sin(time*6.283)>0?0:1]))%1;sunUp();};
