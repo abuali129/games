@@ -1270,7 +1270,7 @@ SORT.parents={bins:[{id:'one',home:1,h:2.6,x:78,z:76,name:['One parent (asexual)
 const grownOf=k=>(S.pl||[]).filter(p=>!p.w&&p.k===k&&p.g>=1).length;
 const wetNear=(x,z)=>{for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(get(x+i,gy(),z+k)===WATER)return true;return false;};
 EPISODES.push({id:'sci-reproduction',subject:'science 4-1',icon:'🍓',name:['The copy farm','جزيرة التكاثر'],sky:{rain:.4},
-  intro:['One strawberry plant is left on the green island. Can one plant feed everyone?','إزرع الطعام، اجعل الحيوانات، عالج مياه الينابيع في الجزيرة تتكاثر لتساعد سكانها في حصد طعامهم وتحقق لهم الأمان.'],
+  intro:['One strawberry plant is left on the green island. Can one plant feed everyone?','إزرع الطعام، اجعل الحيوانات تتكاثر، عالج مياه الينابيع في الجزيرة تتكاثر لتساعد سكانها في حصد طعامهم وتحقق لهم الأمان.'],
   end:['The Slime King is free, the infection is over and the farm is alive again! Copies grow fast, and different ones stay strong together. The island needs both.','تحرر ملك السلايم بنهاية العدوى، وعادت الحياة للمزرعة! الحيوانات تتكاثر، ثمار النباتات تينع، والمخلوقات تنسجم في الحياة المشتركة. الجزيرة تحتاج لهذا الاختلاف.'],
   zones:[[56,32,9],[81,50,8],[34,36,8],[56,80,8],[53,70,6],[82,73,9],[69,88,4],[69,61,6],...INF.map(p=>[...p,3])],
   stamp(){const y=gy();for(const[x,z]of PLOTS()){put(x,y,z,DIRT);put(x,y+1,z,AIR);}
