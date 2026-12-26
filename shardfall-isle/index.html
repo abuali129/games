@@ -473,7 +473,7 @@ function music(){
     if(s===0&&!rec){for(const m of ch)for(const det of[-7,7])tone(hz(m),step*34,{...o,type:'sawtooth',v:.012,a:1.6,det,lp:night?520:950,wet:1});tone(hz(ch[0]-12),step*30,{...o,v:.09,a:.4});}
     if(!rec&&!night&&s%4===2)tone(hz(ch[1+(s/4|0)%3]+12),.5,{...o,type:'triangle',v:.035,wet:1});
     if(!rec&&s%2===0&&rnd(beat,(beat/64|0)%3,400)<(s%8===0?.7:.27)){const sc=night?NPENTA:PENTA,m=sc[rnd(beat%64,(beat/128|0),401)*sc.length|0];tone(hz(m),1.1,{...o,v:.06,wet:1});tone(hz(m)*3.01,.25,{...o,v:.01});}
-    if((gloom.length||inFight())&&!ost.cur){if(s%4===0){tone(95,.22,{...o,to:42,v:.28});}if(s%8===4)hiss(.1,{t,f:1800,v:.07,bus:musicBus});if(s%2===1)hiss(.03,{t,f:7000,v:.03,bus:musicBus});tone(hz(ch[0]+(s%8<4?0:7)),step*.8,{...o,type:'square',v:.018,lp:600});}
+    if((gloom.length||inFight())&&!(ost.cur&&ost.cur.part!=='night')){if(s%4===0){tone(95,.22,{...o,to:42,v:.28});}if(s%8===4)hiss(.1,{t,f:1800,v:.07,bus:musicBus});if(s%2===1)hiss(.03,{t,f:7000,v:.03,bus:musicBus});tone(hz(ch[0]+(s%8<4?0:7)),step*.8,{...o,type:'square',v:.018,lp:600});}
     beat++;nextNote+=step;
   }
 }
@@ -481,7 +481,7 @@ let chirp=1;
 function ambience(dt){
   if(!ac)return;windG.gain.value=.012+clamp((P.y-SEA-6)/25,0,1)*.07;
   let wet=0;for(let i=-4;i<=4;i+=4)for(let k=-4;k<=4;k+=4)if(get(Math.floor(P.x)+i,SEA,Math.floor(P.z)+k)===WATER)wet++;
-  const under=get(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z))===WATER;waterG.gain.value=under?.12:LOOPS.wave?0:(wet/9)*.06;level('wave',under?0:wet/9*.34);level('birds',under?0:daylight*.2);const own=!!ost.cur||!!ostSet()&&!ost.bad;level('day',own?0:(gloom.length||inFight()?.1:.3)*daylight*(under?.4:1));level('night',ost.cur?0:(gloom.length||inFight()?.12:.42)*(1-daylight)*(under?.4:1));
+  const under=get(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z))===WATER;waterG.gain.value=under?.12:LOOPS.wave?0:(wet/9)*.06;level('wave',under?0:wet/9*.34);level('birds',under?0:daylight*.2);const own=p=>!!ost.cur||!!(ostSet()&&ostSet()[p]&&!ost.bad);level('day',own('day')?0:(gloom.length||inFight()?.1:.3)*daylight*(under?.4:1));level('night',own('night')?0:(gloom.length||inFight()?.12:.42)*(1-daylight)*(under?.4:1));
   if((chirp-=dt)<0){const t=ac.currentTime;if(daylight>.6&&LOOPS.birds)chirp=1;else if(daylight>.6){chirp=1.5+Math.random()*4;const f=2200+Math.random()*1800;for(let i=0;i<2+Math.random()*3;i++)tone(f,.09,{t:t+i*.12,to:f*(1.3+Math.random()*.3),v:.025,wet:1});}
     else if(daylight<.3){chirp=.6+Math.random();for(let i=0;i<4;i++)tone(4300,.03,{t:t+i*.05,v:.012});}else chirp=1;}
 }
@@ -2697,15 +2697,15 @@ function lendCam(t,p,then){const o={x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,vx
 function studioRender(t,dt=.016){const s=studio;s.wave=Math.max(0,s.wave-dt);s.idle=(s.idle||0)+dt;if(s.idle>3)s.yaw+=dt*.5;const tall=innerHeight>innerWidth,ar=lang==='ar'?1:-1,d=tall?5.6:4.6,side=tall?0:ar*Math.min(.56,560/innerWidth)*.669*innerWidth/innerHeight*d,low=tall?-1.35:0,c=s.at;
   lendCam(t,{x:c.x+side,y:c.y+1+low-1.55+.15,z:c.z+d,yaw:0,pitch:-.03});}
 /* ---------- the soundtrack: one track at a time from the music/ folder, made with VoiceStudio (see SOUNDS.md) ----------
-   Islands without tracks keep the recorded day and night loops; so does every island while a file is missing. New island = one line in OST. */
-const OST={1:{day:'island1-exploring',fight:'island1-encounter',boss:'island1-boss'},nw:{day:'infected-exploring',fight:'infected-encounter',boss:'infected-boss'}};
-const OSTV={day:.32,fight:.42,boss:.42},ost={cur:null,old:[],raw:{},at:{},want:'',busy:'',bad:0,hot:0,king:0,near:0,sun:true};
+   A part without a track keeps the recorded loop and the drums; so does every island while a file is missing. New island = one line in OST. */
+const OST={1:{day:'island1-exploring',fight:'island1-encounter',boss:'island1-boss',night:'night'},2:{night:'night'},3:{night:'night'},4:{night:'night'},5:{night:'night'},nw:{day:'infected-exploring',fight:'infected-encounter',boss:'infected-boss'}};
+const OSTV={day:.32,night:.32,fight:.42,boss:.42},ost={cur:null,old:[],raw:{},at:{},want:'',busy:'',bad:0,hot:0,king:0,near:0,sun:true};
 const ostSet=()=>OST[S.nw?'nw':ep];
 /* which part plays: a fight starts after a moment and ends some seconds after the last enemy, so the music does not jump */
 function ostPart(dt){
   const boss=!cine&&(!!S.bossOn||foes.some(f=>f.boss||f.cell)),f=!cine&&!after&&inFight();
   ost.king=boss?4:Math.max(0,ost.king-dt);ost.near=f?ost.near+dt:0;ost.hot=ost.near>.5?6:Math.max(0,ost.hot-dt);if(cine||after)ost.king=ost.hot=0;
-  ost.sun=daylight>(ost.sun?.3:.4);return ost.king>0?'boss':ost.hot>0?'fight':ost.sun?'day':'';}
+  ost.sun=daylight>(ost.sun?.3:.4);return ost.king>0?'boss':ost.hot>0?'fight':ost.sun?'day':'night';}
 function ostRaw(n){return ost.raw[n]||(ost.raw[n]=fetch('music/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).catch(e=>{delete ost.raw[n];throw e;}));}
 function ostPlay(n,part){
   if(ost.busy)return;ost.busy=n;const ready=v=>{ost.busy='';if(ost.want!==n){v.stop();return;}ostDrop();ost.cur={...v,n,part,v:0};};
@@ -2713,17 +2713,17 @@ function ostPlay(n,part){
     const a=new Audio('music/'+n+'.mp3');a.loop=true;a.volume=0;a.muted=!sound;a.play().then(()=>ready({a,set:x=>{a.volume=clamp(x,0,1);a.muted=!sound;},pos:()=>0,stop(){a.pause();a.removeAttribute('src');a.load();}})).catch(()=>{ost.busy='';ost.bad=20;});};
   if(location.protocol==='file:'){tag();return;}
   ostRaw(n).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b.slice(0),ok,no))).then(b=>{
-    const s=ac.createBufferSource(),g=ac.createGain(),o=part==='day'?(ost.at[n]||0)%b.duration:0,t=ac.currentTime;s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(master);s.start(0,o);
+    const s=ac.createBufferSource(),g=ac.createGain(),o=part==='day'||part==='night'?(ost.at[n]||0)%b.duration:0,t=ac.currentTime;s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(master);s.start(0,o);
     ready({len:b.duration,set:x=>g.gain.setTargetAtTime(x,ac.currentTime,.04),pos:()=>(o+ac.currentTime-t)%b.duration,stop(){try{s.stop();}catch(e){}s.disconnect();g.disconnect();s.buffer=null;}});
     const l=ostSet();if(l){const w=Object.values(l);for(const k in ost.raw)if(!w.includes(k))delete ost.raw[k];w.reduce((p,k)=>p.then(()=>ostRaw(k)),Promise.resolve()).catch(()=>{});}
   }).catch(()=>{ost.busy='';ost.bad=20;});
 }
 function ostDrop(){const c=ost.cur;if(!c)return;ost.at[c.n]=c.pos();ost.old.push(c);ost.cur=null;}
 function ostTick(dt){
-  if(!ac)return;const l=ostSet();if(l!==ost.set){ost.set=l;ost.king=ost.hot=ost.near=0;}const part=l?ostPart(dt):'';ost.want=part?l[part]:'';ost.bad=Math.max(0,ost.bad-dt);
+  if(!ac)return;const l=ostSet();if(l!==ost.set){ost.set=l;ost.king=ost.hot=ost.near=0;}let part=l?ostPart(dt):'';if(part&&!l[part])part=ost.sun?'day':'night';ost.want=part&&l[part]||'';ost.bad=Math.max(0,ost.bad-dt);
   if(ost.cur&&!ost.want)ostDrop();if(ost.want&&!ost.busy&&!ost.bad&&(!ost.cur||ost.cur.n!==ost.want))ostPlay(ost.want,part);
   const c=ost.cur,k=1-Math.exp(-dt*2.2);
-  if(c){const wet=get(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z))===WATER?.4:1,to=OSTV[c.part]*wet*(c.part==='day'?clamp((daylight-.2)/.3,.3,1):1);c.v+=(to-c.v)*k;c.set(c.v);}
+  if(c){const wet=get(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z))===WATER?.4:1,to=OSTV[c.part]*wet*(c.part==='day'?clamp((daylight-.2)/.3,.3,1):c.part==='night'&&inFight()?.4:1);c.v+=(to-c.v)*k;c.set(c.v);}
   ost.old=ost.old.filter(o=>{o.v-=o.v*k+dt*.01;if(o.v<.004){o.stop();return false;}o.set(o.v);return true;});
 }
 const ostHush=on=>{for(const o of[ost.cur,...ost.old])if(o&&o.a){if(on)o.a.pause();else if(o.a.paused)o.a.play().catch(()=>{});}};
