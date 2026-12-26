@@ -477,7 +477,15 @@ const POWERS=['Double jump: press jump again in mid-air','Swift hands: mine twic
 const P={x:MX+.5,y:30,z:MX+2.5,vx:0,vy:0,vz:0,yaw:0,pitch:-.1,ground:false,fly:false,hp:10,hurt:0,air:0,jumps:0,kx:0,kz:0};
 let edits={},found=0,sel=4,time=.08,playing=false,peaceful=false,nights=0,kills=0,inv={},daylight=1,mobs=[],gloom=[],parts=[],drops=[],fuses=[];
 const save=()=>({v:6,ep,S,oldLand,oldRocks,hot:HOT,made,heat,faces,qid:cur()?cur().id:'',slot,meta,q,qs,tally,stickers,log,pet,placed,qTime,hint,hints,seed,edits,found,sel,time,peaceful,nights,kills,inv,p:[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]});
-function store(){try{localStorage.setItem(wkey(slot,ep),JSON.stringify(save()));}catch(e){}}
+function store(){try{packOut();localStorage.setItem(wkey(slot,ep),JSON.stringify(save()));}catch(e){}}
+/* one bag for all islands of a player (user, 26 Dec 2026). Only the pieces a mission hands out (KEEP) stay on their island. */
+const packKey=()=>'shardfall3-w'+slot+'-bag';
+function packOut(){if(!ep)return;const k=KEEP(),o={};for(const b in inv)if(inv[b]>0&&!k.includes(+b))o[b]=inv[b];localStorage.setItem(packKey(),JSON.stringify({inv:o,hot:HOT.map(b=>k.includes(b)?0:b)}));}
+function packRead(){return read(packKey());}
+/* the first time: the separate bags of the older version are put together, each rare find once */
+function packOld(){const o={};EPISODES.forEach((e,i)=>{const w=i&&!e.hidden&&read(wkey(slot,i)),v=w&&w.inv||{};for(const b in v)if(v[b]>0)o[b]=isFind(b)?1:(o[b]||0)+v[b];});return Object.keys(o).length?{inv:o}:null;}
+function packIn(){const b=packRead()||packOld();if(!b)return;const k=KEEP(),own={};for(const i of k)if(inv[i]>0)own[i]=inv[i];inv={};for(const i in b.inv)if(!k.includes(+i))inv[i]=b.inv[i];Object.assign(inv,own);
+  if(b.hot)HOT=[...b.hot];HOT=HOT.map(i=>k.includes(i)&&!have(i)?0:i);if(!HOT.some(i=>i&&have(i))){HOT.fill(0);toolsToBar();for(const i in inv)if(inBar(+i))toBar(+i);}for(const i in own)toBar(+i);}
 function load(s){
   if(s&&((s.ep||0)!==ep||ep&&s.v<5&&!Object.keys(s.stickers||{}).length&&!Object.keys(s.edits||{}).length))s=null;QUESTS=EPISODES[ep].quests;S=(s&&s.S)||{};sciReset();
   oldLand=!!s&&(s.v===2||!!s.oldLand);oldRocks=!!s&&(s.v<4||!!s.oldRocks);bag=null;$('bag').style.display=$('todoP').style.display='none';cast=null;energy=0;hunt={};
@@ -485,6 +493,7 @@ function load(s){
   if(s){for(const k in s.edits){world[k]=s.edits[k];edits[k]=s.edits[k];}
     HOT=s.hot||[WOOD,...START.slice(1)];made=s.made||{};heat=s.heat||0;faces=s.faces||{};qs=s.qs||0;tally=s.tally||{};stickers=s.stickers||{};log=s.log||[];pet=s.pet===undefined?-1:s.pet;placed=s.placed||0;qTime=s.qTime||0;hint=!!s.hint;hints=s.hints||0;({found,sel,time,peaceful,nights,kills,inv}=s);q=nextQuest(0);if(s.v<4||s.qid!==(cur()?cur().id:''))qs=0;[P.x,P.y,P.z,P.yaw,P.pitch,P.fly,P.hp]=s.p;}
   else{HOT=ep?Array(10).fill(0):[...START];made={};heat=0;faces={};q=0;qs=0;tally={};stickers={};log=[];pet=-1;placed=0;qTime=0;hint=false;hints=0;peaceful=band===0||!!ep;sel=0;found=0;time=.08;nights=0;kills=0;inv={[LAMP]:2,[BOUNCE]:2};Object.assign(P,{x:MX+.5,y:beacon[1]+1.05,z:MX+2.5,yaw:0,pitch:0,fly:false,hp:10});if(ep){inv={};if(EPISODES[ep].init)EPISODES[ep].init();}}
+  if(ep)packIn();
   if(ep&&!S.ch)setChests();
   P.vx=P.vy=P.vz=P.kx=P.kz=0;gloom=[];parts=[];drops=[];fuses=[];ghosts=[];shows=[];opened=null;lastN=0;idleT=0;startT=2;after=null;filmEnd();closeBrief();if(ep&&S.gp){after={k:QUESTS.find(k=>k.id===S.gp),t:1};startT=1e9;}
   if(ep){peaceful=!!S.calm;if(s)oldFinds(s.v||1);findCd={};}clearFoes();toolsToBar();props.clear();for(let i=0;i<world.length;i++)if(isProp(world[i]))props.set(i,world[i]);
@@ -507,7 +516,7 @@ function say(s,t){$('msg').textContent=s;msgT=t||3;stackTop();}
 function stackTop(){let y=0;for(const id of['quest','boss','brief','msg']){const e=$(id);e.style.top='';if(!e.offsetHeight||id==='msg'&&!e.textContent)continue;if(e.offsetTop<y+8&&y)e.style.top=y+8+'px';y=e.offsetTop+e.offsetHeight;}}
 
 /* ---------- actions ---------- */
-const pw=n=>found>=n||!!((tally.pw||0)>>n&1);
+const pw=n=>found>=n||!!((tally.pw||0)>>n&1)||ep>0&&findPw(n);
 function fwd(){const c=Math.cos(P.pitch);return[-Math.sin(P.yaw)*c,Math.sin(P.pitch),-Math.cos(P.yaw)*c];}
 const eyeY=()=>P.y+1.55;
 /* the visible shape of a thing inside its cell: aiming between flower stalks or over a bed must not hit it */
@@ -930,7 +939,7 @@ function play(){if(peaceful){gloom=[];P.hp=10;}playing=true;$('start').style.dis
 $('book2').onclick=()=>{const e=$('mobs'),on=e.style.display!=='flex';if(on)mobBook();e.style.display=on?'flex':'none';if(on)e.scrollIntoView({behavior:'smooth',block:'start'});};$('go').onclick=play;$('tls').onclick=()=>{meta.prof[slot].auto=!auto();toolsToBar();drawBar();storeMeta();store();menu();};$('calm').onclick=()=>{peaceful=!peaceful;if(ep){S.calm=peaceful;clearFoes();}store();menu();};
 $('home').onclick=()=>{P.x=MX+.5;P.z=MX+2.5;P.y=beacon[1]+1.1;P.vx=P.vy=P.vz=0;while(hits(P.x,P.y,P.z)&&P.y<H)P.y++;store();play();};
 $('lng').onclick=()=>{lang=lang==='ar'?'en':'ar';storeMeta();menu();hud();};
-$('new').onclick=()=>{if(!sure){sure=true;$('new').textContent=L2('⚠️ Erase this island? Tap again','⚠️ هل نمسح هذه الجزيرة؟ اضغط ثانية');return;}load(null);sunUp();store();menu();};
+$('new').onclick=()=>{if(!sure){sure=true;$('new').textContent=L2('⚠️ Erase this island? Tap again','⚠️ هل نمسح هذه الجزيرة؟ اضغط ثانية');return;}lootBack();store();load(null);sunUp();store();menu();};
 
 /* ---------- gamepad: left stick move, right stick look, A jump, X use, RT dig, LT build, LB/RB pick, Y throw, Start menu ---------- */
 let pad={x:0,y:0,run:false},padPrev=[],padOn=false,padT=0;
@@ -2008,6 +2017,7 @@ ITEMS[HAT][3]=g=>{g.lineCap='round';g.strokeStyle='#7a4e28';g.lineWidth=7;g.begi
 /* the find each mission gives */
 const PRIZE={cuttings:HAT,slimes:SBOOT,hydra:HHEART,breed:WHIST,shield:SHIELD,parents:PFIRE,raid:CROWN, butterfly:WINGS,locust:SPRING,wheel:CLOCKR,nests:HONEY,flower:PETALR,pollen:CROWN,
   core:HAMMER,globe:RING,plates:QHAM,spheres:CROWN, volc:FBOOT,lava:WPEARL,quake:SHIELD,drill:HORN,tsunami:CROWN, gates:STAFF,kinds:CHISEL,erosion:CLOAK,soil:SEEDS,farm:CROWN};
+/* powers come with the finds in the bag, on every island */const PWF=[1,2,3,4].map(n=>Object.keys(FINDS).filter(id=>FINDS[id][4]===n).map(Number)),findPw=n=>(PWF[n-1]||[]).some(id=>have(id)>0);
 const isFind=id=>!!FINDS[id],active=id=>isFind(id)&&FINDS[id][3]>0,owns=id=>ep>0&&have(id)>0;
 /* kind: show (press at the sign), jump (get over the wall), walk (only the find lets you through), use (use the find there), seal (break the seals), guard (beat the guards), lift (a wind throws you over) */
 const LOCKS={
@@ -2120,7 +2130,8 @@ function useFind(id){
   hud();
 }
 /* a mission is finished: the find comes with a card that says what it does */
-function giveFind(k,quiet){const id=PRIZE[k.id];if(!id||have(id))return;gain(id);if(FINDS[id][4])grant(FINDS[id][4]);if(quiet)return;if(active(id)||id===HAT)equip(id);drawBar();const f=FINDS[id];$('pop').textContent=f[0];$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');
+function giveFind(k,quiet){const id=PRIZE[k.id];if(!id)return;if(have(id)){/* brought from another island: something useful instead */if(quiet)return;const f=FINDS[id];gain(CRYSTAL,3);gain(INGOT,3);drawBar();smp('coins',.8);brief(f[0],L2('Rare find: ','كنز نادر: ')+L2(...f[1]),L2('You already have this one, so you get 3 crystals and 3 iron bars!','لديك هذا الكنز من قبل، لذلك حصلت على 3 بلورات و3 سبائك حديد!'),9);return;}
+  gain(id);if(FINDS[id][4])grant(FINDS[id][4]);if(quiet)return;if(active(id)||id===HAT)equip(id);drawBar();const f=FINDS[id];$('pop').textContent=f[0];$('pop').classList.remove('go');void $('pop').offsetWidth;$('pop').classList.add('go');
   brief(f[0],L2('Rare find: ','كنز نادر: ')+L2(...f[1]),L2(...f[2])+(active(id)?touch?L2(' Hold it, then press 🧱.',' أمسك الأداة ثم اضغط 🧱.'):padOn?L2(' Hold it, then press LT.',' أمسك الأداة ثم اضغط LT.'):L2(' Hold it, then right-click.',' أمسك الأداة ثم اضغط زر الفأرة الأيمن.'):''),9);}
 /* islands from before the finds: what was earned is given now, and a mission already begun stays open */
 function oldFinds(v){if(v>=6)return;S.gt=S.gt||{};QUESTS.forEach((k,i)=>{if(i<q)giveFind(k,true);if(i<q||i===q&&qs===1)S.gt[k.id]=1;});}
@@ -2200,6 +2211,8 @@ const runWay=()=>[S.rd.a,...(S.rd.v?[S.rd.v]:[]),[PT[0]+1,PT[1]+.5]],runLen=w=>w
 const RUNN=()=>by([3,4,5]),runSecs=()=>clamp(runLen(runWay())/6.5,3,8);
 const LOOTY=[CRYSTAL,INGOT,RAW,COAL,LAMP];
 function steal(){for(const id of LOOTY){const n=have(id);if(!n)continue;for(let i=0;i<3;i++){const c=Math.floor(n/3)+(i<n%3?1:0);if(c)S.lt[i][id]=c;}inv[id]=0;}HOT=HOT.map(b=>LOOTY.includes(b)?0:b);drawBar();}
+/* a robbed island that is erased gives back what the thieves took: the bag belongs to all islands */
+function lootBack(){if(ep&&S.lt)S.lt.forEach((l,i)=>{if(!(S.bx&&S.bx[i]))for(const id in l)gain(+id,l[id]);});}
 function raidTick(dt){
   if(!raidOn())return;const R=S.rd;R.t+=dt;
   if(S.nw){nwTick(dt);return;}
@@ -2216,7 +2229,7 @@ let doorT=0;
 function doorTick(dt){const d=doorsHere().find(([x,z])=>Math.abs(P.x-x-1)<1&&Math.abs(P.z-z-.5)<.65&&P.y>gy()&&P.y<gy()+4);if(!d){doorT=0;S.po=0;return;}if(S.po||S.bossOn)return;if(!doorT)tone(180,.9,{to:720,v:.12,wet:1});if((doorT+=dt)>.7){doorT=0;travel();}}
 function travel(){
   const e=S.oe||{};S.oe=edits;edits=e;S.nw=S.nw?0:1;S.hold=null;time=.15;S.po=1;S.al=null;P.hp=10;const j=JSON.parse(JSON.stringify(save()));j.p=S.nw?[AR[0]+1,gy()+1.1,AR[1]-2.5,0,0,false,10]:[PT[0]+1,gy()+1.1,PT[1]-2.5,0,0,false,10];
-  load(j);P.hurt=.4;smp('boom',.5,{wet:1,r:1.5});for(let i=0;i<4;i++)pop3(P.x,P.y+i*.5,P.z,47,14);
+  try{packOut();}catch(e){}load(j);P.hurt=.4;smp('boom',.5,{wet:1,r:1.5});for(let i=0;i<4;i++)pop3(P.x,P.y+i*.5,P.z,47,14);
   if(S.nw){wx={lock:1,ash:1};wxT=1e9;if(!S.nv){S.nv=1;brief('☣️',L2('The infected island','جزيرة العدوى'),L2('This is where the Infection King lives. Everything here is ill. Find the 3 stolen chests, and do not fall into the lava!','هنا يسكن ملك العدوى، وكل شيء هنا مريض. اعثر على الصناديق الثلاثة المسروقة، واحذر السقوط في اللابة!'),11);}}
   else{wx={};wxT=20;if(boxesN()===3&&(!danger()||S.won))S.hm=1;}
   store();hud();}
