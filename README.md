@@ -7,6 +7,7 @@ Progress is saved only in the browser on the device being used.
 - **Shapes Jump** (Arabic): a jumping course that teaches geometric shapes, for about ages 7 to 8.
 - **Science Jump** (Arabic): a jumping course that reviews Grade 6 science.
 - **Earth Jump** (Arabic): a jumping course that reviews Grade 5 science.
+- **Matter Jump** (Arabic): a jumping course for young children about solids, liquids and gases.
 - **Meridian Quarter** (English): drag racing.
 - **Kiln Tyrant** (English): a boss fight.
 - **Mountain King** (Arabic and English): a fight against a mountain that stands up. Needs a recent browser with WebGPU.
@@ -19,6 +20,7 @@ Written with Claude (Anthropic).
 - Shapes Jump: own code and sounds; three.js (MIT, `shapes-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `shapes-jump/fonts/OFL.txt`).
 - Science Jump: own code and sounds; three.js (MIT, `science-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `science-jump/fonts/OFL.txt`).
 - Earth Jump: own code, drawings and sounds; three.js (MIT, `earth-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `earth-jump/fonts/OFL.txt`).
+- Matter Jump: own code, drawings and sounds; three.js (MIT, `matter-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `matter-jump/fonts/OFL.txt`).
 - Meridian Quarter: own code, no outside assets.
 - Kiln Tyrant: [three.js](https://threejs.org) (MIT, see `THREE-LICENSE.txt`); models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org.
 - Mountain King: made by Prasenjit (StarKnightt), https://github.com/StarKnightt/mountain-king, used under its MIT licence (`mountain-king/LICENSE.txt`). Changed here: lighter picture settings, touch controls, Arabic text, no star reminder. Uses three.js (MIT).
