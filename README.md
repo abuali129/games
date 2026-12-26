@@ -4,6 +4,7 @@ Small 3D games that run in a web browser on a phone, tablet or computer. Nothing
 Progress is saved only in the browser on the device being used.
 
 - **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses and five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil).
+- **Secret of the Lost Temple** (Arabic): a temple adventure with sword fights, two bosses and forces of nature that open the way, for about ages 8 to 10 (Grade 5 weathering, erosion and soil).
 - **Shapes Jump** (Arabic): a jumping course that teaches geometric shapes, for about ages 7 to 8.
 - **Science Jump** (Arabic): a jumping course that reviews Grade 6 science.
 - **Earth Jump** (Arabic): a jumping course that reviews Grade 5 science.
@@ -19,6 +20,7 @@ How the four Jump games are made, and how to make another: [`jump-kit/HANDOVER.m
 Written with Claude (Anthropic). 
 
 - Shardfall Isle: own code; models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org. The soundtrack in `shardfall-isle/music` is AI-generated with ACE Music (v1 Flash), run in VoiceStudio.
+- Secret of the Lost Temple: own code and sound effects; models made with Blender scripts; three.js (MIT, `lost-temple/vendor/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `lost-temple/fonts/OFL.txt`). The soundtrack in `lost-temple/music` is AI-generated with [ACE Music](https://acemusic.ai) (v1 Flash), run in VoiceStudio.
 - Shapes Jump: own code and sounds; three.js (MIT, `shapes-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `shapes-jump/fonts/OFL.txt`).
 - Science Jump: own code and sounds; three.js (MIT, `science-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `science-jump/fonts/OFL.txt`).
 - Earth Jump: own code, drawings and sounds; three.js (MIT, `earth-jump/lib/three-LICENSE.txt`); Baloo Bhaijaan 2 font (SIL Open Font License, `earth-jump/fonts/OFL.txt`).
