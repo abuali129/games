@@ -12,7 +12,7 @@ Progress is saved only in the browser on the device being used.
 ## Credits
 Written with Claude (Anthropic). 
 
-- Shardfall Isle: own code; models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org.
+- Shardfall Isle: own code; models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org. The soundtrack in `shardfall-isle/music` is AI-generated with ACE Music (v1 Flash), run in VoiceStudio.
 - Meridian Quarter: own code, no outside assets.
 - Kiln Tyrant: [three.js](https://threejs.org) (MIT, see `THREE-LICENSE.txt`); models made with Blender scripts; sounds are CC0 recordings from OpenGameArt.org.
 - Mountain King: made by Prasenjit (StarKnightt), https://github.com/StarKnightt/mountain-king, used under its MIT licence (`mountain-king/LICENSE.txt`). Changed here: lighter picture settings, touch controls, Arabic text, no star reminder. Uses three.js (MIT).
