@@ -13,6 +13,8 @@ Progress is saved only in the browser on the device being used.
 - **Mountain King** (Arabic and English): a fight against a mountain that stands up. Needs a recent browser with WebGPU.
 - **Scrapline** (English): a wave shooter with guns, for older players.
 
+How the four Jump games are made, and how to make another: [`jump-kit/HANDOVER.md`](jump-kit/HANDOVER.md).
+
 ## Credits
 Written with Claude (Anthropic). 
 
