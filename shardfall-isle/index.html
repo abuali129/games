@@ -2682,8 +2682,10 @@ function lendCam(t,p,then){const o={x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,vx
 function studioRender(t,dt=.016){const s=studio;s.wave=Math.max(0,s.wave-dt);s.idle=(s.idle||0)+dt;if(s.idle>3)s.yaw+=dt*.5;const tall=innerHeight>innerWidth,ar=lang==='ar'?1:-1,d=tall?5.6:4.6,side=tall?0:ar*Math.min(.56,560/innerWidth)*.669*innerWidth/innerHeight*d,low=tall?-1.35:0,c=s.at;
   lendCam(t,{x:c.x+side,y:c.y+1+low-1.55+.15,z:c.z+d,yaw:0,pitch:-.03});}
 /* ---------- the soundtrack: one track at a time from the music/ folder, made with VoiceStudio (see SOUNDS.md) ----------
-   A part without a track has no music, only birds, wind and sea; the older loops, notes and drums are gone (user, 26 Dec 2026). New island = one line in OST. */
-const OST={1:{day:'island1-exploring',fight:'island1-encounter',boss:'island1-boss',night:'night'},2:{night:'night'},3:{night:'night'},4:{night:'night'},5:{night:'night'},nw:{day:'infected-exploring',fight:'infected-encounter',boss:'infected-boss'}};
+   The older loops, notes and drums are gone, and islands 2-5 borrow island 1's tracks until they have their own (user, 26 Dec 2026).
+   A new track = one word in that island's line of OST, for example 2:{day:'island2-exploring'}; the parts not named there stay borrowed. */
+const OST={1:{day:'island1-exploring',fight:'island1-encounter',boss:'island1-boss',night:'night'},2:{},3:{},4:{},5:{},nw:{day:'infected-exploring',fight:'infected-encounter',boss:'infected-boss'}};
+for(let e=2;e<6;e++)OST[e]={...OST[1],...OST[e]};
 const OSTV={day:.32,night:.32,fight:.42,boss:.42},ost={cur:null,old:[],raw:{},at:{},want:'',busy:'',bad:0,hot:0,king:0,near:0,sun:true};
 const ostSet=()=>OST[S.nw?'nw':ep];
 /* which part plays: a fight starts after a moment and ends some seconds after the last enemy, so the music does not jump */
