@@ -1,0 +1,79 @@
+// Shapes, solids, real things and signs, all made in code.
+import * as T from 'three';
+import {SOLID} from './data.js';
+const R=(a,b)=>a.map(([x,y])=>{const c=Math.cos(b),s=Math.sin(b);return[x*c-y*s,x*s+y*c];}),ngon=(n,a=0,r=1)=>Array.from({length:n},(_,i)=>[Math.cos(a+i*2*Math.PI/n)*r,Math.sin(a+i*2*Math.PI/n)*r]);
+// flat shapes, about 1 in radius, counter-clockwise. The second one is a turned or stretched version
+const P2={circle:[ngon(40,0,.95)],triangle:[ngon(3,Math.PI/2,1.12),[[-.95,-.8],[1.15,-.8],[-.95,1.1]]],square:[[[-.86,-.86],[.86,-.86],[.86,.86],[-.86,.86]]],
+  rectangle:[[[-1.12,-.66],[1.12,-.66],[1.12,.66],[-1.12,.66]]],para:[[[-1.2,-.68],[.6,-.68],[1.2,.68],[-.6,.68]]],hexagon:[ngon(6,0,1.03),[[-1.2,0],[-.55,-.72],[.55,-.72],[1.2,0],[.55,.72],[-.55,.72]]],
+  trapezoid:[[[-1.2,-.7],[1.2,-.7],[.6,.7],[-.6,.7]]]};
+P2.square[1]=R(P2.square[0],.5);P2.rectangle[1]=R(P2.rectangle[0],1.1);P2.para[1]=R(P2.para[0],1.3);P2.trapezoid[1]=R(P2.trapezoid[0],2.2);P2.circle[1]=P2.circle[0];
+export const poly=(k,v=0,rot=0)=>R(P2[k][v?1:0],rot);
+export const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c;}return c;};
+// ---- materials with a studded top
+const stud=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,64,64);g.fillStyle='#d9d9d9';g.beginPath();g.arc(33,35,18,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(32,31,17,0,7);g.fill();g.strokeStyle='#e8e8e8';g.lineWidth=2;g.stroke();const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;return t;})();
+const mats={};
+export const mat=(c,st,o)=>{const k=c+'/'+(st?1:0)+JSON.stringify(o||0);return mats[k]||(mats[k]=new T.MeshLambertMaterial({color:c,map:st?stud:null,...o}));};
+export const glow=(c,op=1)=>{const k='g'+c+op;return mats[k]||(mats[k]=new T.MeshBasicMaterial({color:c,transparent:op<1,opacity:op,depthWrite:op===1,side:T.DoubleSide}));};
+const inkL=new T.LineBasicMaterial({color:0x17324d,transparent:true,opacity:.55});
+export const mesh=(g,m,x=0,y=0,z=0,sh=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;return o;};
+export function boxGeo(w,h,d){const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,s=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const[a,b]=s[i>>2];u.setXY(i,u.getX(i)*Math.max(1,Math.round(a)),u.getY(i)*Math.max(1,Math.round(b)));}return g;}
+export const box=(w,h,d,c,x,y,z,st)=>mesh(boxGeo(w,h,d),mat(c,st),x,y,z);
+export function prismGeo(p,h){const s=new T.Shape(p.map(a=>new T.Vector2(...a))),g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return g;}
+export const edged=m=>{m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,25),inkL));return m;};
+export const prism=(p,h,c,st)=>edged(mesh(prismGeo(p,h),mat(c,st)));
+// ---- solids, about 1 in radius, centred
+export function solid(k,s=1,c=SOLID[k].c){
+  const g={sphere:()=>new T.SphereGeometry(.95,28,20),cube:()=>new T.BoxGeometry(1.5,1.5,1.5),cuboid:()=>new T.BoxGeometry(2.1,1.1,1.1),cone:()=>new T.ConeGeometry(.9,1.8,32),cylinder:()=>new T.CylinderGeometry(.75,.75,1.7,32),
+    pyramid:()=>{const g=new T.ConeGeometry(1.25,1.7,4,1).toNonIndexed();g.rotateY(Math.PI/4);g.computeVertexNormals();return g;}}[k]();g.scale(s,s,s);return k==='sphere'?mesh(g,mat(c)):edged(mesh(g,mat(c)));}
+const art=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshLambertMaterial({map:t});};
+const memo={},once=(k,f)=>memo[k]||(memo[k]=f());
+export function thing(k){const G=new T.Group(),a=(g,m,x=0,y=0,z=0)=>{const o=mesh(g,m,x,y,z);G.add(o);return o;},glass=mat(0xd8f4ff,0,{transparent:true,opacity:.45});
+  ({flask(){a(new T.ConeGeometry(.92,1.2,28,1),mat(0xff4f8b),0,-.35,0).scale.set(.93,.8,.93);a(new T.CylinderGeometry(.27,.98,1.4,28),glass,0,-.25,0);a(new T.CylinderGeometry(.27,.27,.7,20),glass,0,.75,0);a(new T.TorusGeometry(.29,.06,8,20),mat(0xffffff),0,1.1,0).rotation.x=Math.PI/2;},
+   atom(){a(new T.SphereGeometry(.38,20,14),mat(0xe2362c));for(let i=0;i<3;i++){const t=a(new T.TorusGeometry(1.05,.035,8,48),mat(0xffffff));t.rotation.set(Math.PI/2.4,i*Math.PI/3,0);const q=new T.Vector3(1.05,0,0).applyEuler(t.rotation);a(new T.SphereGeometry(.14,12,8),mat(0xffd83d),q.x,q.y,q.z);}},
+   panel(){const p=a(new T.BoxGeometry(2,.12,1.4),mat(0x1d4fa8),0,.3,0);p.rotation.x=.6;for(let i=-1;i<2;i++){const l=a(new T.BoxGeometry(.05,.14,1.4),mat(0xdfe8f0),i*.5,.31,0);l.rotation.x=.6;}a(new T.CylinderGeometry(.1,.1,1.2,12),mat(0x8fa3b5),0,-.4,0);},
+   drop(){a(new T.SphereGeometry(.7,24,18),mat(0x3aa7ff),0,-.25,0);a(new T.ConeGeometry(.62,1.1,24),mat(0x3aa7ff),0,.6,0);},
+   volcano(){a(new T.CylinderGeometry(.4,1.25,1.5,24),mat(0x7a4a2a),0,-.2,0);a(new T.CylinderGeometry(.42,.52,.25,24),mat(0xff5a2a),0,.5,0);for(const[x,y,r]of[[0,.95,.28],[.2,1.3,.36],[-.15,1.7,.42]])a(new T.SphereGeometry(r,14,10),mat(0xb9c2cc),x,y,0);},
+   globe(){a(new T.SphereGeometry(1,32,22),mat(0x2f8fe0));for(const[x,y,z,r]of[[.5,.4,.72,.42],[-.62,.1,.72,.38],[.1,-.55,.78,.34],[-.2,.7,-.62,.45],[.75,-.1,-.6,.4]])a(new T.SphereGeometry(r,16,12),mat(0x4fb85a),x*.72,y*.72,z*.72);},
+   bug(){a(new T.CapsuleGeometry(.12,.9,4,10),mat(0x5a3a22));for(const s of[-1,1]){const w=a(new T.CircleGeometry(.62,24),mat(0xff9a3d,0,{side:T.DoubleSide}),s*.6,.35,0),v=a(new T.CircleGeometry(.45,24),mat(0xffd24a,0,{side:T.DoubleSide}),s*.5,-.4,0);w.rotation.y=v.rotation.y=s*.35;}},
+   rock(){a(new T.DodecahedronGeometry(.95),mat(0x9c9a94)).scale.y=.75;a(new T.DodecahedronGeometry(.45),mat(0xb8b5ac),.85,-.35,.35);},
+   leaf(){a(new T.CylinderGeometry(.6,.45,.7,20),mat(0xd8743a),0,-.5,0);a(new T.CylinderGeometry(.06,.06,.9,8),mat(0x3a9c3c),0,.2,0);for(const s of[-1,1]){const l=a(new T.SphereGeometry(.42,16,10),mat(0x3fbf6b),s*.4,.6,0);l.scale.set(1.2,.35,.7);l.rotation.z=s*.5;}}})[k]();return G;}
+// ---- drawings. Each one is made in a 512 x 400 box
+const INK='#17324d',pen=(g,w=8)=>{g.lineWidth=w;g.lineCap=g.lineJoin='round';g.strokeStyle=INK;},
+ el=(g,x,y,a,b,f,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,7);if(f){g.fillStyle=f;g.fill();}g.stroke();},
+ ln=(g,...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();},
+ sh=(g,d,f)=>{const p=new Path2D(d);g.fillStyle=f;g.fill(p);g.stroke(p);},
+ leafy=(g,x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);sh(g,'M0,0 Q-60,-70 -10,-120 Q70,-80 0,0Z','#4fb85a');g.restore();},
+ hop=(g,k)=>{g.save();g.translate(256,215);g.scale(k,k);pen(g,8/k);ln(g,-60,40,-85,110);ln(g,-20,45,-25,115);sh(g,'M-150,-10 Q-120,-60 0,-45 Q130,-30 190,20 Q90,70 -60,55 Q-150,50 -150,-10Z','#8fae35');if(k>.8)sh(g,'M-70,-40 Q80,-70 205,25 Q70,25 -70,-10Z','#6f7f2c');ln(g,30,50,75,-75,130,115);el(g,-128,-8,46,50,'#a3c442');el(g,-140,-18,13,17,INK);ln(g,-135,-55,-165,-125);ln(g,-115,-58,-120,-130);g.restore();};
+const DRAW={
+ egg(g){sh(g,'M60,330 Q120,90 430,90 Q440,300 60,330Z','#4fb85a');ln(g,60,330,380,130);el(g,270,205,44,34,'#fff6d8',-.5);},
+ larva(g){ln(g,40,310,470,310);for(let i=0;i<6;i++){el(g,140+i*52,245-Math.sin(i*1.1)*22,44,48,i%2?'#ffd24a':'#6cc04a');ln(g,140+i*52,292,140+i*52,308);}el(g,95,225,48,50,'#3f7f3a');el(g,80,215,8,10,'#fff');ln(g,85,178,65,135);ln(g,108,177,118,132);},
+ pupa(g){ln(g,60,70,450,60);ln(g,256,68,256,110);sh(g,'M256,100 Q350,170 300,290 Q270,360 256,370 Q242,360 212,290 Q162,170 256,100Z','#b98a4a');ln(g,200,190,312,220);ln(g,200,235,312,265);ln(g,212,280,300,305);},
+ fly(g){sh(g,'M256,200 Q120,20 60,110 Q50,220 256,215Z','#ff9a3d');sh(g,'M256,200 Q392,20 452,110 Q462,220 256,215Z','#ff9a3d');sh(g,'M256,215 Q100,230 130,320 Q200,370 256,235Z','#ffd24a');sh(g,'M256,215 Q412,230 382,320 Q312,370 256,235Z','#ffd24a');el(g,115,130,20,20,'#fff');el(g,397,130,20,20,'#fff');el(g,256,220,17,85,'#5a3a22');ln(g,250,138,215,70);ln(g,262,138,297,70);},
+ egg2(g){el(g,256,205,150,58,'#e8c53a',-.6);g.strokeStyle='#fff6c4';ln(g,190,215,300,140);},
+ nymph(g){hop(g,.66);},locust(g){hop(g,1.12);},
+ split(g){sh(g,'M256,150 Q210,40 100,80 Q10,130 20,200 Q10,280 100,320 Q210,360 256,250 Q302,360 412,320 Q502,280 492,200 Q502,130 412,80 Q302,40 256,150Z','#8fd6a0');el(g,140,200,38,30,'#ff8a3d');el(g,372,200,38,30,'#ff8a3d');for(const[x,y]of[[90,140],[95,265],[190,130],[185,275],[322,130],[327,275],[420,140],[415,265]])el(g,x,y,9,9,'#fffbe0');},
+ bud(g){for(let i=-3;i<4;i++)ln(g,256+i*8,110,256+i*38,20+Math.abs(i)*10);sh(g,'M218,110 Q256,80 294,110 Q300,240 280,385 L232,385 Q212,240 218,110Z','#f2a65a');sh(g,'M284,270 Q340,250 360,200 L396,214 Q380,300 280,320Z','#ffc98a');for(let i=-1;i<2;i++)ln(g,378,205,382+i*28,150);},
+ runner(g){g.fillStyle='#a9744a';g.fillRect(0,320,512,80);ln(g,0,320,512,320);g.strokeStyle='#c0392b';g.lineWidth=12;g.beginPath();g.moveTo(130,315);g.quadraticCurveTo(250,200,385,315);g.stroke();pen(g);leafy(g,130,315,1.5);g.save();g.translate(130,315);g.scale(-1.3,1.2);leafy(g,0,0,1);g.restore();sh(g,'M60,235 Q100,215 118,245 Q105,300 85,305 Q60,280 60,235Z','#e2362c');leafy(g,385,315,.8);g.save();g.translate(385,315);g.scale(-.7,.7);leafy(g,0,0,1);g.restore();ln(g,385,325,370,372);ln(g,385,325,400,372);ln(g,130,325,110,380);ln(g,130,325,150,380);},
+ near(g){sh(g,'M20,300 L150,300 L215,110 L256,60 L300,120 L362,300 L492,300 L492,380 L20,380Z','#b98a5a');sh(g,'M215,110 L256,60 L300,120 L275,135 L256,115 L235,138Z','#ffffff');g.lineWidth=16;g.strokeStyle='#e2362c';ln(g,40,342,150,342);ln(g,118,318,150,342,118,366);ln(g,472,342,362,342);ln(g,394,318,362,342,394,366);pen(g);},
+ far(g){sh(g,'M20,190 L170,190 L210,320 L302,320 L342,190 L492,190 L492,380 L20,380Z','#b98a5a');sh(g,'M182,228 L330,228 L302,320 L210,320Z','#3aa7ff');sh(g,'M238,380 L256,330 L274,380Z','#ff5a2a');g.lineWidth=16;g.strokeStyle='#e2362c';ln(g,150,285,45,285);ln(g,77,261,45,285,77,309);ln(g,362,285,467,285);ln(g,435,261,467,285,435,309);pen(g);}};
+export function picture(k){const c=document.createElement('canvas');c.width=1024;c.height=576;const g=c.getContext('2d');g.fillStyle='#eaf7ff';g.fillRect(0,0,1024,576);g.translate(170,15);g.scale(1.36,1.36);pen(g);DRAW[k](g);return board(c,9.6,5.4);}
+export function card(k,name){const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');g.fillStyle='#fdfcf6';g.fillRect(0,0,512,512);g.save();pen(g);DRAW[k](g);g.restore();g.fillStyle=INK;g.direction='rtl';g.textAlign='center';g.font='800 92px "Baloo Bhaijaan 2",sans-serif';g.fillText(name,256,484);return board(c,3.7,3.7);}
+// ---- giant pictures to walk on, in metres. Parts are tested first to last; at = a place inside the part, for its name
+const ring=(r,q)=>`M${13-r},13.2 A${r},${r} 0 0 1 ${13+r},13.2 `+(q?`L${13+q},13.2 A${q},${q} 0 0 0 ${13-q},13.2 Z`:'Z');
+const mir=(d,w)=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>`${+(w-x).toFixed(2)},${y}`);
+const PET='M12.6,10.4 Q15,5.2 21.6,7 Q20.6,11.6 12.8,11.6 Z',SEP='M11,11.4 Q14.5,11.2 17.6,14.2 Q13,14.9 11,13.2 Z',ST='M12.1,9.6 L14.3,4.2 A1.35,1.35 0 1 1 15.5,4.6 L13.1,10 Z';
+export const MAPS={
+ earth:{w:26,h:13.4,parts:[['c5','اللب الداخلي','#ffe27a',[ring(3.2)],[13,11.8],'طبقة صلبة'],['c4','اللب الخارجي','#ffab3d',[ring(6,3.2)],[13,8.7],'طبقة سائلة'],['c3','الوشاح السفلي','#f2683c',[ring(8.6,6)],[13,6],'طبقة لدنة من مواد منصهرة'],['c2','الوشاح العلوي','#c9503a',[ring(10.8,8.6)],[13,3.7],'طبقة صلبة'],['c1','القشرة الأرضية','#5a8f4a',[ring(12.7,10.8)],[13,1.6],'فيها القارات والمحيطات']],color:true},
+ soil:{w:24,h:13.4,parts:[['A','النطاق أ: التربة السطحية','#5b3a22',['M0,1.2 Q6,.2 12,1 T24,1 L24,5 Q18,4.2 12,5 T0,5 Z'],[12,3.4],'فيه معظم المغذيات والدبال وجذور النباتات'],['B','النطاق ب: التربة تحت السطحية','#a8713f',['M0,5 Q6,5.8 12,5 T24,5 L24,8.8 Q18,8 12,8.8 T0,8.8 Z'],[12,7.2],'فيه صخور مفتتة وكمية قليلة من الدبال'],['C','النطاق ج','#c9b08a',['M0,8.8 Q6,9.6 12,8.8 T24,8.8 L24,13.4 L0,13.4 Z'],[12,11.4],'فيه صخور كبيرة']],color:true,
+  extra(g){g.lineWidth=.12;g.strokeStyle='#e8d2a8';for(const x of[2.5,5.6,18.4,21.4])for(const k of[-1,0,1]){g.beginPath();g.moveTo(x,1.1);g.lineTo(x+k*.5,2.6);g.lineTo(x+k*1.1,3.9);g.stroke();}g.strokeStyle='#3f9c3c';g.lineWidth=.25;for(let x=.4;x<24;x+=.55){g.beginPath();g.moveTo(x,1);g.lineTo(x+.15,.15);g.stroke();}g.lineWidth=.1;g.strokeStyle=INK;let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<26;i++){g.fillStyle='#d9c4a0';g.beginPath();g.ellipse(.6+r()*22.8,6+r()*1.9,.22,.16,r()*3,0,7);g.fill();g.stroke();}for(const[x,y,a]of[[2,11,1.2],[5,10.4,.8],[4.6,12.4,.7],[7,11.6,.9],[17.2,11.3,1],[19.6,10.6,.9],[21.8,11.6,1.3],[19.4,12.4,.7]]){g.fillStyle='#9c9a94';g.beginPath();g.ellipse(x,y,a,a*.72,x,0,7);g.fill();g.stroke();}
+   for(const[t,y]of[['أ',3.4],['ب',7.4],['ج',11.6]]){g.fillStyle='#fffdf5';g.beginPath();g.arc(23,y,.8,0,7);g.fill();g.stroke();g.fillStyle=INK;g.font='800 1.1px "Baloo Bhaijaan 2",sans-serif';g.textAlign='center';g.fillText(t,23,y+.36);}}},
+ flower:{w:22,h:15,parts:[['kar','كربلة','#8fd06a',['M9.3,2.3 Q11,1 12.7,2.3 Q12.6,3.3 11.7,3.4 L11.7,6.2 Q13.2,7.4 12.9,9.6 Q12.6,11.6 11,11.6 Q9.4,11.6 9.1,9.6 Q8.8,7.4 10.3,6.2 L10.3,3.4 Q9.4,3.3 9.3,2.3 Z'],[11,8.8],''],['sad','سداة','#ffd24a',[ST,'M9.9,9.6 L7.7,4.2 A1.35,1.35 0 1 0 6.5,4.6 L8.9,10 Z'],[15.3,3.4],''],['bat','بتلة','#ff8fc0',[PET,mir(PET,22)],[17.6,8.9],''],['sab','سبلة','#3f9c4a',[SEP,mir(SEP,22)],[14.2,13.1],'']],color:true,extra(g){g.fillStyle='#3f9c4a';g.fillRect(10.5,13.2,1,1.8);}}};
+export function mapFloor(k){const M=MAPS[k],K=72,c=document.createElement('canvas');c.width=M.w*K;c.height=M.h*K;const g=c.getContext('2d'),P=M.parts.map(p=>p[3].map(d=>new Path2D(d))),tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+  const draw=open=>{g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,M.w,M.h);if(k==='flower')M.extra(g);for(let i=P.length;i--;)for(const p of P[i]){g.fillStyle=M.parts[i][2];g.fill(p);g.lineWidth=.14;g.lineJoin='round';g.strokeStyle=INK;g.stroke(p);}if(k==='flower'){g.fillStyle='#e9f7d5';g.beginPath();g.ellipse(11,9.2,1,1.7,0,0,7);g.fill();}else M.extra?.(g);
+    M.parts.forEach(([id,n,,,[x,y]])=>{if(!open.has(id))return;g.font='800 .92px "Baloo Bhaijaan 2",sans-serif';g.textAlign='center';g.direction='rtl';const w=g.measureText(n).width+.7;g.fillStyle='#fffdf5';g.beginPath();g.roundRect(x-w/2,y-.75,w,1.3,.3);g.fill();g.lineWidth=.08;g.stroke();g.fillStyle=INK;g.fillText(n,x,y+.24);});tx.needsUpdate=true;};
+  return{M,tx,draw,at(x,y){g.setTransform(K,0,0,K,0,0);const i=P.findIndex(a=>a.some(p=>g.isPointInPath(p,x*K,y*K)));return i<0?null:M.parts[i];}};}
+export function board(c,w,h){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const G=new T.Group(),p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));p.position.z=.16;const f=mesh(new T.BoxGeometry(w+.5,h+.5,.3),mat(0x17324d));G.add(f,p);G.userData.free=t;return G;}
+export function wrap(g,s,w){const o=[];let l='';for(const x of s.split(' ')){const t=l?l+' '+x:x;if(l&&g.measureText(t).width>w){o.push(l);l=x;}else l=t;}o.push(l);return o;}
+export function sign(text,w=3.6,h=1.7,{size=58,bg='#fffdf5',ink='#17324d'}={}){const c=document.createElement('canvas');c.width=w*128;c.height=h*128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.direction='rtl';g.textAlign='center';g.textBaseline='middle';g.fillStyle=ink;
+  let z=size,L;do{g.font=`800 ${z}px "Baloo Bhaijaan 2",sans-serif`;L=wrap(g,text,c.width-36);z-=3;}while(z>24&&(L.length*z*1.45>c.height-10||L.some(l=>g.measureText(l).width>c.width-24)));z+=3;L.forEach((l,i)=>g.fillText(l,c.width/2,c.height/2+(i-(L.length-1)/2)*z*1.42));return board(c,w,h);}
+export {T};
