@@ -104,6 +104,14 @@ let sayT = 0, learnT = 0, goalT = 0;
 function say(t) { if (!t) return; $('say').textContent = t; $('say').className = 'on'; sayT = 3.6; }
 function learn(id, t) { if (!S.learned.includes(id)) S.learned.push(id); $('learn').textContent = LESSON[id]; $('learn').className = 'on'; learnT = 7; $('say').className = ''; sfx('learn'); save(); }
 function goal(t) { $('goal').textContent = t; $('goal').className = 'on'; goalT = 9; R.goal = t; }
+// One thing to read at a time: films and new tools hold the messages back, and on a small screen the task waits for the lesson line.
+const smallScreen = () => innerHeight < 460 || innerWidth < innerHeight;
+function textStep(dt) {
+  if (cutS) return; const got = $('item').className === 'on';
+  if (!got && (sayT -= dt) < 0) $('say').className = ''; if (!got && (learnT -= dt) < 0) $('learn').className = '';
+  const wait = got || (smallScreen() && $('learn').className === 'on'); if (!wait && (goalT -= dt) < 0) $('goal').className = '';
+  $('mid').className = (got ? 'got ' : '') + (wait ? 'wait1' : '');
+}
 // a short film: shots = [{t, eye, at, eye2, at2, text, start, run}]
 function cut(shots, done) { cutS = { shots, i: -1, t: 0, done }; document.body.classList.add('film'); $('say').className = $('goal').className = $('learn').className = ''; nextShot(); }
 function nextShot() { const c = cutS; if (c.i >= 0 && c.shots[c.i].end) c.shots[c.i].end(); if (++c.i >= c.shots.length) { cutS = null; document.body.classList.remove('film'); $('cap').className = ''; camSnap = true; c.done && c.done(); return; } const s = c.shots[c.i]; c.t = 0; $('cap').textContent = s.text || ''; $('cap').className = s.text ? 'on' : ''; s.start && s.start(); }
@@ -188,6 +196,6 @@ function playStep(dt) {
   S.t += dt; if (fadeTo !== null) { fadeT -= dt; if (fadeT <= 0) { const n = fadeTo; load(n); } }
   if (cutS) filmStep(dt); else { S.time += dt; heroStep(dt); if (R) for (const f of R.foes) foeStep(f, dt); }
   for (const f of [...R.ups]) if (!f.dead && !(cutS && f.game)) f(dt); R.ups = R.ups.filter(f => !f.dead); R.foes = R.foes.filter(f => !f.dead); R.hits = R.hits.filter(f => !f.dead);
-  if ((sayT -= dt) < 0) $('say').className = ''; if ((learnT -= dt) < 0) $('learn').className = ''; if ((goalT -= dt) < 0) $('goal').className = '';
+  textStep(dt);
   bitsStep(dt); camStep(dt);
 }
