@@ -1,0 +1,54 @@
+'use strict';
+// Paper valley: monsters fall into pieces along their lines, pieces join into bridges, light posts draw shapes, and the hexagon chief is cut in two ways.
+function gateX(z, x0, x1, y = 0) { // a row of pencils that sinks when the way opens
+  const s = fenceX(z, x0, x1, y); return { s, open() { if (s.gone) return; s.gone = true; sfx('door'); over(1, k => s.ms.forEach(m => { m.position.y = y - 3.4 * k; }), () => s.ms.forEach(m => { m.visible = false; })); } };
+}
+function planes(on) { // a paper plane dives where Salsal stands; its shadow shows the place first
+  const g = grp(), m = bl('plane'); m.scale.setScalar(1.5); m.rotation.x = -PI / 2; g.add(m); g.visible = false; add(g); const mk1 = flat(new T.RingGeometry(1.0, 1.35, 30), 0xff5040, .8, .1), sd = shade(1); mk1.visible = sd.visible = false; add(mk1); add(sd); const p = { t: 4, st: 'wait', x: 0, y: 0, z: 0, s: 1 };
+  every(dt => { if (cutS || backing) return; p.t -= dt; if (p.st === 'wait') { if (p.t < 0) { if (!on() || !L.gr) { p.t = .5; return; } Object.assign(p, { st: 'aim', t: 1.25, x: L.x + L.vx * .3, z: L.z + L.vz * .3, y: L.y, s: L.x > 0 ? -1 : 1 }); mk1.visible = sd.visible = true; sfx('paper'); } } else if (p.st === 'aim') { mk1.position.set(p.x, p.y + .1, p.z); sd.position.set(p.x, p.y + .08, p.z); mk1.scale.setScalar(.7 + p.t * .5); if (p.t < 0) { p.st = 'dive'; p.t = 1; p.did = 0; g.visible = true; sfx('lunge'); } }
+    else { const k = (1 - p.t) * 2 - 1, x = p.x + k * 17 * p.s, y = p.y + .9 + k * k * 9; g.position.set(x, y, p.z); g.rotation.set(0, p.s > 0 ? PI / 2 : -PI / 2, 0); m.rotation.x = -PI / 2 + k * -.9; if (Math.abs(x - L.x) < 1.2 && Math.abs(p.z - L.z) < 1.25 && Math.abs(y - L.y - .7) < 1.6 && !p.did && L.flat <= 0) { p.did = 1; hurt(p.s, 0); } if (p.t < .45) mk1.visible = sd.visible = false; if (p.t < 0) { p.st = 'wait'; p.t = 3.6; g.visible = false; } } });
+}
+PLACE.valley = {
+  name: 'وادي الوَرَقِ', follow: 6, cam: camPlay,
+  build() {
+    const A = 0xf6ecc8, B = 0xeee0b4, D = 0xd8b880; sky(0xb8e4ff, 60, 170); const water = flat(new T.PlaneGeometry(110, 90), 0x5ac0f0, .9, -2.6); water.position.z = -76; add(water);
+    land(-11, 11, 8, -48, 0, A, B, D); fence(-11, 8, -48); fence(11, 8, -48); fenceX(8, -10, 10); const g1 = gateX(-35, -10, 10); deco('tree', -9, 0, 3); deco('conetree', 9.2, 0, -30); deco('conetree', -9.4, 0, -22);
+    const POS = [[0, -13], [3, -18], [-3, -20], [0, -24]]; R.mon = 0; const nextM = () => { if (R.mon >= 4) { g1.open(); say('الطَّريقُ مَفْتوحٌ!'); return; } const [x, z] = POS[R.mon]; monster(CUT[R.mon], x, z, () => { R.mon++; after(.6, nextM); }); };
+    // rivers: each bank has a fence with an opening that lets us through when the outline is full
+    const river = (z0, z1, gaps, x0 = 11) => { const l = [-x0, ...gaps.flat(), x0]; for (let i = 0; i < l.length; i += 2) if (l[i + 1] - l[i] > .5) { wall(l[i], l[i + 1], z0, z0 + .3, -4, 40); for (let x = l[i] + .5; x < l[i + 1]; x += 1.7) add(at(bl('pencil', tint(PENCIL[Math.round(x + 20) % 5]), false), x, -.7, z0 + .1)); } return gaps.map(([a, b]) => wall(a, b, z0, z0 + .3, -4, 40)); };
+    const bridge = (form, u, x, z0, z1, hw, key, turnK = 0) => { const s = R.gaps.shift(); return frame(form, u, x, (z0 + z1) / 2, { turn: turnK, solid: [x - hw, x + hw, z1 - .15, z0 + .15], key, done: () => { after(.8, () => { s.gone = true; }); } }); };
+    const bank = (a, b) => { land(-11, 11, a, b, 0, A, B, D); fence(-11, a - .5, b); fence(11, a - .5, b); };
+    R.gaps = river(-48, -54.2, [[-1.5, 1.5]]); const f1 = bridge('rect', 3.05, 0, -48, -54.2, 1.5, 'joinR'); pile('sq', -6, -42); pile('rt', 6, -42); pile('circ', 8.6, -38.5);
+    bank(-54.2, -68); R.gaps = river(-68, -70.7, [[-2, 2]]); const f2 = bridge('trap', 3.05, 0, -68, -70.7, 2, 'joinT'); pile('tri', -6, -61); pile('para', 6, -61); pile('circ', 8.6, -57);
+    bank(-70.7, -84); R.gaps = river(-84, -89.3, [[-2, 2]]); const f3 = bridge('hex', 3.05, 0, -84, -89.3, 2, 'joinH'); pile('trap', -6, -77.5); pile('para', 6.4, -77.5); pile('tri', 8.6, -73);
+    bank(-89.3, -102); R.gaps = river(-102, -106.6, [[-6.4, -3.6], [4, 6]]); const f4 = bridge('big', 2.7, -5, -102, -106.6, 1.4, 'joinB'), f5 = bridge('par', 1.95, 5, -102, -106.6, 1, 'joinB', 1); pile('tri', 0, -95);
+    every(joinStep); every(() => { R.view = [f1, f2, f3].some(f => !f.done && L.z > f.z && L.z < f.z + 16) || (!f4.done && !f5.done && L.z < -89 && L.z > -103) ? [0, 11.5, 6.6] : null; }); planes(() => L.z < -37 && L.z > -103);
+    // the light posts
+    land(-11, 11, -106.6, -152, 0, A, B, D); fence(-11, -107, -152); fence(11, -107, -152); const g2 = gateX(-151, -10, 10); R.dots = [dots([[0, -111.5], [4.6, -118.5], [-4.6, -118.5]], 'tri', 'مُثَلَّثٌ', () => { learn('same'); R.dots[1].on = true; }), dots([[-2.6, -124], [2.6, -124], [5.6, -131], [-5.6, -131]], 'trap', 'شِبْهُ مُنْحَرِفٍ', () => { R.dots[2].on = true; }), dots([[-3.2, -137], [3.2, -137], [3.2, -146.5], [-3.2, -146.5]], 'rect', 'مُسْتَطيلٌ', () => g2.open())];
+    land(-13, 13, -152, -182, 0, 0xf0c8d8, 0xe8bccc, D); fence(-13, -152, -182); fence(13, -152, -182); fenceX(-182, -12, 12); for (const s of [1, -1]) wall(s * 11, s * 13, -151.6, -152, -4, 40); R.h = [flatHouse(2, -8, .06, -177, .3), flatHouse(0, 0, .06, -178.5, 0), flatHouse(1, 8, .06, -177, -.3)];
+    zone(99, () => g1.s.gone ? 'إلى النَّهْرِ!' : 'وُحوشُ الوَرَقِ! حينَ يَعْلَقُ الوَحْشُ، نَقُصُّهُ عِنْدَ الخَطِّ المُتَقَطِّعِ.', [0, 0, 5]); after(.4, nextM);
+    zone(-36, () => f1.done ? 'الجِسْرُ جاهِزٌ! إلى الأَمامِ.' : 'هَيّا نَحْمِلُ القِطَعَ ونَمْلَأُ المُسْتَطيلَ!', [0, 0, -38]);
+    zone(-54.8, () => f2.done ? 'الجِسْرُ جاهِزٌ! إلى الأَمامِ.' : 'أَيُّ قِطَعٍ تَمْلَأُ شِبْهَ المُنْحَرِفِ؟', [0, 0, -56.5]); zone(-71.2, () => f3.done ? 'الجِسْرُ جاهِزٌ! إلى الأَمامِ.' : 'هَيّا نُكَوِّنُ شَكْلًا سُداسِيًّا!', [0, 0, -72.7]); zone(-89.8, () => f4.done || f5.done ? 'الجِسْرُ جاهِزٌ! إلى الأَمامِ.' : '٤ مُثَلَّثاتٍ، وشَكْلانِ مُمْكِنانِ! هَيّا نَخْتارُ جِسْرًا.', [0, 0, -91.3]);
+    zone(-107.2, () => g2.s.gone ? 'الطَّريقُ مَفْتوحٌ!' : 'هَيّا نَمْشي مِنْ عَمودٍ إلى عَمودٍ، ونَحْبِسُ الدّائِرَةَ داخِلَ الشَّكْلِ!', [0, 0, -109], () => { R.dots[0].on = true; });
+    zone(-153, () => R.boss && R.boss.st === 'stuck' ? 'الآنَ! هَيّا نَقُصُّ الخُطوطَ!' : 'هَيّا نَقْفِزُ فَوْقَ المَوْجَةِ حينَ يَهْبِطُ السُّداسِيُّ!', [0, 0, -155], () => { wall(-13, 13, -152, -151.6, 0, 60); hexChief(); }); R.low = -4;
+    R.onHurt = () => { if (L.carry) carry(null); }; R.reset = () => { if (R.boss) R.boss.again(); };
+    if (!S.demo) film([{ t: 3.8, cap: 'وادي الوَرَقِ! هُنا جُنودُ المِدْحَلَةِ مِنْ أَشْكالٍ مُسْتَوِيَةٍ.', eye: [4, 6, 11], eye2: [2, 5, 8], at: [0, 1, -8] }], () => { L.a = PI; });
+  }, step: placeStep,
+};
+function hexChief() {
+  const u = 2.5, g = grp(0, 0, -168), b = grp(0, .75, 0), sh = shade(2), ring = flat(new T.RingGeometry(.86, 1, 40), 0xff7050, 0, .1), legs = [1, -1].map(s => { const l = at(bl('bigleg'), s * .8, .8, 0); g.add(l); return l; }); g.add(b); add(g); add(sh); add(ring); const NAME = 'السُّداسِيُّ الكَبيرُ'; let f = cutFig(HEXA, u), Q0 = HEXA; b.add(f.g);
+  const e = { x: 0, y: 0, z: -168, g, hp: 0, r: 1.8, mid: 2, tall: 2.6, st: 'in', k: 1, a: 0, n: 0, h: 0, cuts: 0, left: 5, w: 0, film: true }; e.n = 0; e.hops = 0; R.boss = e; R.foes.push(e); R.music = 'boss';
+  e.again = () => { if (e.st === 'split' || e.st === 'dead') return; e.st = 'rest'; e.k = 1.6; e.hp = 0; e.hops = 0; e.h = 0; e.x = 0; e.z = -170; e.w = 0; };
+  e.hit = () => { if (e.st !== 'stuck' || e.safe > 0) { if (!(e.safe > 0)) sfx('tink'); return; } const l = f.lines[e.cuts]; e.cuts++; e.left--; e.safe = .5; e.hp = 1; sfx('snip'); shake = .2; l.children.forEach(d => d.children.forEach(c => { c.material = RIMM; })); burst(e.x, 2, e.z + .5, 0xfbf6e6, 16, 5, 9, .15); bossHud(e.left, 5, NAME); if (e.cuts < f.lines.length) return;
+    e.hp = 0; legs.forEach(l => l.visible = false); b.rotation.x = 0; const first = Q0 === HEXA; e.st = first ? 'split' : 'dead'; learn(Q0.key); if (first) fallApart(f, e, () => { b.remove(f.g); f = cutFig(HEXB, u); Q0 = HEXB; b.add(f.g); e.cuts = 0; legs.forEach(l => l.visible = true); burst(e.x, 2, e.z, 0xffc83c, 26, 6, 8, .2); sfx('morph'); say('جَمَعَ قِطَعَهُ! الآنَ خَطّانِ آخَرانِ.'); e.st = 'rest'; e.k = 1.6; e.hops = 0; if (R.foes.filter(q => q.n && !q.dead && q.z < -152).length < 1) { soldier(-10, -176, 'hex'); } }); else fallApart(f, e, () => valleyEnd(e)); };
+  e.step = dt => { e.k -= dt; e.safe = Math.max(0, (e.safe || 0) - dt); const dx = L.x - e.x, dz = L.z - e.z, d = Math.hypot(dx, dz) || 1; let lean = 0;
+    if (e.st === 'rest' || e.st === 'in') { if (e.k < 0 && e.st === 'rest' && !backing) { e.st = 'aim'; e.k = .7; } e.a = turn(e.a, Math.atan2(dx, dz) * .5, 1 - Math.exp(-dt * 5)); } else if (e.st === 'aim') { lean = -.2; if (e.k < 0) { e.st = 'hop'; e.k = .85; const q = Math.min(d, 8); e.x0 = e.x; e.z0 = e.z; e.x1 = clamp(e.x + dx / d * q, -10.5, 10.5); e.z1 = clamp(e.z + dz / d * q, -178, -156); sfx('hop'); } } else if (e.st === 'hop') { const q = 1 - e.k / .85; e.x = lerp(e.x0, e.x1, clamp(q, 0, 1)); e.z = lerp(e.z0, e.z1, clamp(q, 0, 1)); e.h = Math.sin(clamp(q, 0, 1) * PI) * 4.4; if (q >= 1) { e.h = 0; e.w = .01; e.hops++; sfx('slam'); shake = .35; burst(e.x, .3, e.z, 0xe8c8b8, 24, 7, 9, .18, .4); if (Math.hypot(L.x - e.x, L.z - e.z) < 2 && L.y < 2) hurt(dx, dz); if (e.hops >= 3) { e.st = 'stuck'; e.k = 6.5; e.hp = 1; } else { e.st = 'rest'; e.k = .75; } } }
+    else if (e.st === 'stuck') { lean = .1 + Math.sin(S.t * 14) * .05; if (e.k < 0) { e.st = 'rest'; e.k = 1; e.hp = 0; e.hops = 0; } }
+    if (e.w > 0) { const w0 = e.w; e.w += dt * 7.5; ring.position.set(e.x, .1, e.z); ring.scale.setScalar(e.w); ring.material.opacity = .85 * (1 - e.w / 6.5); const q = Math.hypot(L.x - e.x, L.z - e.z); if (q > w0 - .35 && q < e.w + .35 && L.gr && L.y < .5 && L.flat <= 0) hurt(dx, dz); if (e.w > 6.5) { e.w = 0; ring.material.opacity = 0; } }
+    e.y = e.h; g.position.set(e.x, e.h, e.z); g.rotation.y = e.st === 'stuck' || e.st === 'split' || e.st === 'dead' ? turn(g.rotation.y, 0, 1 - Math.exp(-dt * 8)) : e.a; b.rotation.x = near(b.rotation.x, lean, dt * 4); sh.position.set(e.x, .05, e.z); DASHM.color.setHex(Math.sin(S.t * 12) > 0 ? 0xff3a50 : 0xffb020); };
+  bossHud(5, 5, NAME); film([{ t: 3.4, cap: 'السُّداسِيُّ الكَبيرُ! يَقْفِزُ ٣ مَرّاتٍ، ثُمَّ يَدوخُ.', eye: [5, 5, -157], eye2: [3, 4, -159], at: [0, 2.4, -168], on: () => sfx('growl') }], () => { e.st = 'rest'; e.k = 1.2; });
+}
+function valleyEnd(e) {
+  R.music = null; bossHud(); R.foes.forEach(q => { q.dead = true; if (q.g) q.g.visible = false; }); S.max = Math.max(S.max, 4); save();
+  film([{ t: 5, cap: 'عادَتْ بُيوتُ الوادي مُجَسَّماتٍ!', eye: [0, 8, -157], eye2: [0, 6, -160], at: [0, 1.6, -178], on: () => { L.x = 0; L.z = -166; L.a = 0; L.flat = 0; heroPose(0); R.h.forEach((m, i) => popHouse(m, .3 + i * .7)); sfx('win'); } }], () => load('town'));
+}
