@@ -417,10 +417,12 @@ const DIRS=[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,-1],[0,0,1]];
 const QUAD=[[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]];
 const UV=[[0,1],[1,1],[1,0],[0,0]];
 const CS=16,chunks=[],spare=[],dirty=new Set();let CW=W/CS;
-function mkMesh(){const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindVertexArray(null);return{vao,buf,n:0};}
-let F32=new Float32Array(16384);
-function upload(m,a,usage){if(a.length>F32.length)F32=new Float32Array(a.length*1.5|0);F32.set(a);gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,F32.subarray(0,a.length),usage||gl.STATIC_DRAW);m.n=a.length/9;}
-function vert(o,x,y,z,u,v,l,ao,f,s){o.push(x,y,z,u,v,l,ao,f,s);}
+/* loose boxes: nine plain numbers a corner, four corners a face, collected in a bin that is emptied and used again for every picture */
+function mkMesh(){const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,triBuf);gl.bindVertexArray(null);return{vao,buf,n:0};}
+const mkBin=()=>({f:new Float32Array(216*8),n:0});
+function more(o,k){if(o.n+k>o.f.length){const f=new Float32Array((o.n+k)*2);f.set(o.f);o.f=f;}}
+function upload(m,o){m.n=o.n/6;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,o.f.subarray(0,o.n),gl.STREAM_DRAW);triangles(o.n/36);}
+function drawLoose(m,from=0,n=m.n){if(n)gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,from*4);}
 const skyAt=(x,y,z)=>x<0||z<0||x>=W||z>=D||y>roof[x+W*z]?1:Math.max(0,.55-(roof[x+W*z]-y)*.12);
 /* The land. A corner takes 12 bytes: place in 1/128 of a block (3 x 16 bits), one number with texture corner, side and picture (16 bits), shade and sky light (2 x 8 bits, 2 spare).
    Groups of four on purpose: graphics drivers turn groups of three small numbers into bigger ones by themselves.
@@ -1120,13 +1122,17 @@ function step(dt){
 function nearLamp(x,y,z,R){for(const i of lamps){if(world[i]!==LAMP)continue;const a=i%W+.5,c=(i/W|0)%D+.5,b=(i/(W*D)|0)+.5;if((a-x)**2+(b-y)**2+(c-z)**2<R*R)return[a,b,c];}return null;}
 
 /* ---------- drawing ---------- */
-const dyn=mkMesh(),dynT=mkMesh(),SHV=new Float32Array(16);let shSM=null,shAge=0,shAt=[0,0,0,0],landNew=true;
+const dyn=mkMesh(),dynT=mkMesh(),SHV=new Float32Array(16),handBin=mkBin(),lineBin=mkBin(),bins=[0,1,2,3,4,5].map(mkBin),BSH=[.8,.9,1,.6,.85,.95];let shNow=true;let shSM=null,shAge=0,shAt=[0,0,0,0],landNew=true;
 /* a slow device: first a softer picture (scale), then a shorter view with the fog drawn closer (thin 1-3) */
 const FARL=[1e9,96,76,56],FOGL=[115,74,58,43];let thin=0;
+/* a box whose shadow may fall into the picture is kept too, when the shadow picture is made */
+const inLight=(x,y,z,r)=>{for(let i=0;i<16;i+=4)if(SHV[i]*x+SHV[i+1]*y+SHV[i+2]*z+SHV[i+3]<-r)return false;return true;};
 function box(o,cx,cy,cz,sx,sy,sz,yaw,l,sk=1,u=0,v=0,us=1,pitch=0){
-  const s=Math.sin(yaw),c=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
-  for(let f=0;f<6;f++)for(const i of[0,1,2,0,2,3]){const q=QUAD[f][i],x=(q[0]-.5)*sx,y0=q[1]*sy,z0=(q[2]-.5)*sz,y=y0*cp-z0*sp,z=y0*sp+z0*cp;
-    vert(o,cx+x*c+z*s,cy+y,cz-x*s+z*c,u+UV[i][0]*us,v+UV[i][1]*us,l,[.8,.9,1,.6,.85,.95][f],f,sk);}}
+  const r=Math.hypot(sx/2,sy,sz/2)+.1;if(!inView(cx,cy,cz,r)&&!(shNow&&inLight(cx,cy,cz,r)))return;
+  more(o,216);const F=o.f,s=Math.sin(yaw),c=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);let n=o.n;
+  for(let f=0;f<6;f++)for(let i=0;i<4;i++){const q=QUAD[f][i],x=(q[0]-.5)*sx,y0=q[1]*sy,z0=(q[2]-.5)*sz,y=y0*cp-z0*sp,z=y0*sp+z0*cp;
+    F[n++]=cx+x*c+z*s;F[n++]=cy+y;F[n++]=cz-x*s+z*c;F[n++]=u+UV[i][0]*us;F[n++]=v+UV[i][1]*us;F[n++]=l;F[n++]=BSH[f];F[n++]=f;F[n++]=sk;}
+  o.n=n;}
 function persp(fov,a,n,f){const t=1/Math.tan(fov/2);return[t/a,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0];}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -1134,7 +1140,7 @@ const norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);};
 const lookM=(R,U,F,e)=>[R[0],U[0],-F[0],0,R[1],U[1],-F[1],0,R[2],U[2],-F[2],0,-dot(R,e),-dot(U,e),dot(F,e),1];
 const lampArr=new Float32Array(96),COLS=[[.55,.95,.72],[1,.66,.78],[.72,.76,1]];
 function solidBoxes(t){
-  const groups=[[[1,1,1],[]],...COLS.map(c=>[c,[]]),[[.13,.07,.2],[]],[[1,.4,.45],[]]];const A=groups[0][1];heroBoxes(A);if(studio)return groups;
+  for(const b of bins)b.n=0;const groups=[[1,1,1],...COLS,[.13,.07,.2],[1,.4,.45]].map((c,i)=>[c,bins[i]]);const A=groups[0][1];heroBoxes(A);if(studio)return groups;
   for(const c of ghosts){const w=get(c[0],c[1],c[2]);if(solid(w)){box(groups[5][1],c[0]+.5,c[1]-.02,c[2]+.5,1.04,1.04,1.04,0,15);continue;}const z=.42+Math.sin(t*3+c[0]+c[1]+c[2])*.05;if(cur()&&cur().guess){box(A,c[0]+.5,c[1]+.5-z/2,c[2]+.5,z,z,z,0,15);continue;}box(A,c[0]+.5,c[1]+.5-z/2,c[2]+.5,z,z,z,0,layerOf(c[3],0));}
   if(qs===1&&cur()){if(cur().id==='pearls')for(const p of pearls)if(get(p[0],p[1],p[2])===PEARL)box(A,p[0]+.5,p[1]+1,p[2]+.5,.06,9,.06,t,26);}
   if(ep){if(cine&&cine.s.boxes)cine.s.boxes(A,cine.t);sciBoxes(A,t);lockBoxes(A,t);}
@@ -1158,17 +1164,18 @@ function render(t){
   const SR=34,LF=L.map(v=>-v),LR=norm(cross(LF,[0,0,1])),LU=cross(LR,LF),tx=2*SR/SHS,c=[P.x,P.y,P.z],ca=Math.round(dot(c,LR)/tx)*tx,cb=Math.round(dot(c,LU)/tx)*tx,cz=dot(c,LF);
   const se=[0,1,2].map(i=>LR[i]*ca+LU[i]*cb+LF[i]*(cz-70));
   let SM=mul([1/SR,0,0,0,0,1/SR,0,0,0,0,-2/150,0,0,0,-1,1],lookM(LR,LU,LF,se));
-  if(playing)sciLabels(M);people(t);const groups=solidBoxes(t);let all=groups[0][1];{let n=0;for(const g of groups){g.start=n;g.count=g[1].length/9;n+=g.count;if(g!==groups[0])for(const v of g[1])all.push(v);}}
-  upload(dyn,all,gl.STREAM_DRAW);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);
   /* the shadow picture is made for every second frame; at once after a jump, a cut in a film or a changed block */
-  if(!shSM||++shAge>1||landNew||Math.hypot(P.x-shAt[0],P.y-shAt[1],P.z-shAt[2])>1.2||Math.abs(time-shAt[3])>.002){
+  shNow=!shSM||++shAge>1||landNew||Math.hypot(P.x-shAt[0],P.y-shAt[1],P.z-shAt[2])>1.2||Math.abs(time-shAt[3])>.002;
+  if(shNow)for(let i=0;i<4;i++){const a=i>>1,g=i&1?-1:1;for(let k=0;k<4;k++)SHV[i*4+k]=(SM[k*4+3]+g*SM[k*4+a])*SR;}
+  if(playing)sciLabels(M);people(t);const groups=solidBoxes(t);const all=bins[0];for(const g of groups){const b=g[1];g.count=b.n/6;if(b===all){g.start=0;continue;}g.start=all.n/6;if(b.n){more(all,b.n);all.f.set(b.f.subarray(0,b.n),all.n);all.n+=b.n;}}
+  upload(dyn,all);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);
+  if(shNow){
   shAge=0;landNew=false;shSM=SM;shAt=[P.x,P.y,P.z,time];
   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowF);gl.viewport(0,0,SHS,SHS);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(shadow_p.p);gl.uniformMatrix4fv(shadow_p.u.uSM,false,SM);gl.uniform1f(shadow_p.u.uTime,t);gl.uniform2fv(shadow_p.u.uQ,LANDQ);
-  for(let i=0;i<4;i++){const a=i>>1,g=i&1?-1:1;for(let k=0;k<4;k++)SHV[i*4+k]=SM[k*4+3]+g*SM[k*4+a];}
   for(const k of chunks)if(k.a.n&&Math.hypot(k.x-P.x,k.z-P.z)<SR+14&&boxIn(SHV,16,k.x-8.2,k.y0-.2,k.z-8.2,k.x+8.2,k.y1+.2,k.z+8.2))drawAll(k.a);
-  gl.uniform2f(shadow_p.u.uQ,1,1);gl.bindVertexArray(dyn.vao);gl.drawArrays(gl.TRIANGLES,0,dyn.n);
+  gl.uniform2f(shadow_p.u.uQ,1,1);gl.bindVertexArray(dyn.vao);drawLoose(dyn);
   gl.useProgram(mshadow_p.p);gl.uniformMatrix4fv(mshadow_p.u.uSM,false,SM);drawPeople(mshadow_p);
   }
   SM=shSM;
@@ -1191,7 +1198,7 @@ function render(t){
   for(const k of vis)if(k.a.n){lampsFor(k);drawLand(k,eye);}
   lampsFor(null);gl.uniform2f(u.uQ,1,1);
   gl.disable(gl.CULL_FACE);gl.bindVertexArray(dyn.vao);
-  for(const g of groups)if(g.count){gl.uniform3fv(u.uTint,g[0]);gl.drawArrays(gl.TRIANGLES,g.start,g.count);}
+  for(const g of groups)if(g.count){gl.uniform3fv(u.uTint,g[0]);drawLoose(dyn,g.start,g.count);}
   gl.uniform3f(u.uTint,1,1,1);
   {const p=model_p,v=p.u;gl.useProgram(p.p);gl.uniform1i(v.uShadow,1);gl.uniformMatrix4fv(v.uM,false,M);gl.uniformMatrix4fv(v.uSM,false,SM);gl.uniform3fv(v.uSun,sun);gl.uniform1f(v.uDay,daylight);gl.uniform1f(v.uNet,ep&&S.nw?1:0);if(v.uTime)gl.uniform1f(v.uTime,t);gl.uniform3fv(v.uEye,eye);gl.uniform1f(v.uLDR,floatOK?0:1);gl.uniform1f(v.uFog,fog);
     const k=1-daylight*.68;drawPeople(p,q=>{let a=0;for(let i=0;i<nl;i++){const l=near[i];if(l[3]<0)continue;const d=Math.hypot(l[0]-q.x,l[1]-q.y-.7,l[2]-q.z)/l[3];if(d<1)a+=(1-d)*(1-d);}a=Math.min(a,1.3)*k;return[2*a,1.1*a,.42*a];});}
@@ -1199,21 +1206,21 @@ function render(t){
   gl.depthFunc(gl.LEQUAL);gl.depthMask(false);u=sky_p.u;gl.useProgram(sky_p.p);gl.bindVertexArray(null);
   gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uDay,daylight);gl.uniform1f(u.uNet,ep&&S.nw?1:redNow()?.7:0);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uLDR,floatOK?0:1);gl.uniform3fv(u.uF,F);gl.uniform3fv(u.uR,R.map(v=>v*tg*asp));gl.uniform3fv(u.uU,U.map(v=>v*tg));
   gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.depthMask(true);u=world_p.u;gl.useProgram(world_p.p);
-  const o=[],gt=playing?ghostRay():null,foeAt=playing?aimGloom():null,tgt=gt?{v:gt}:playing&&!foeAt&&ray();$('cross').classList.toggle('hit',!!foeAt);if(playing)dotAt(M,tgt,foeAt);
+  lineBin.n=0;const o=lineBin,gt=playing?ghostRay():null,foeAt=playing?aimGloom():null,tgt=gt?{v:gt}:playing&&!foeAt&&ray();$('cross').classList.toggle('hit',!!foeAt);if(playing)dotAt(M,tgt,foeAt);
   if(tgt){const[x,y,z]=tgt.v,q=tgt.b&&shapeOf(tgt.b,x,y,z)||[0,0,0,1,1,1];for(let a=0;a<3;a++)for(const i of[0,1])for(const j of[0,1]){const c=[0,1,2].map(n=>tgt.v[n]+(q[n]+q[n+3])/2),s=[.018,.018,.018],e=(a+1)%3,f=(a+2)%3;s[a]=q[a+3]-q[a]+.02;c[e]+=(i-.5)*(q[e+3]-q[e]+.004);c[f]+=(j-.5)*(q[f+3]-q[f]+.004);box(o,c[0],c[1]-s[1]/2,c[2],s[0],s[1],s[2],0,14);}}
-  upload(dynT,o,gl.STREAM_DRAW);gl.bindVertexArray(dynT.vao);gl.drawArrays(gl.TRIANGLES,0,dynT.n);
+  upload(dynT,o);gl.bindVertexArray(dynT.vao);drawLoose(dynT);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
   gl.uniform2fv(u.uQ,LANDQ);for(const k of vis)k.d=Math.hypot(k.x-P.x,k.z-P.z);vis.sort((a,b)=>b.d-a.d);
   for(const k of vis)if(k.b.n){lampsFor(k);drawAll(k.b);}gl.uniform2f(u.uQ,1,1);
   gl.depthMask(true);gl.disable(gl.BLEND);
   /* the block in your hand */
-  if(playing&&!vw){gl.clear(gl.DEPTH_BUFFER_BIT);const s=Math.sin(swing*3.14),hand=[],side=asp<1?.05:.52;
+  if(playing&&!vw){handBin.n=0;gl.clear(gl.DEPTH_BUFFER_BIT);const s=Math.sin(swing*3.14),hand=handBin,side=asp<1?.05:.52;
     const p=[0,1,2].map(i=>eye[i]+F[i]*(.75+s*.18)+R[i]*(side*tg*asp*.75-s*.1)-U[i]*(tg*.62+s*.12));
     const rodOn=HOT[sel]===ROD&&have(ROD),ih=inHand(),hk=auto()?lastKind:kindOf(ih),tl=auto()?((digging||swing>.05)&&lastKind>=0?best(lastKind):0):ih?using(hk):0;handItem=null;const bow=HOT[sel]===BOW&&have(BOW),hoe=HOT[sel]===HOE&&have(HOE)||bow,scy=ep&&HOT[sel]===HAT&&have(HAT)||hoe;
     if(rodOn||tl||scy){const c=v=>[...v,0],B=[...c(R),...c(U),...c(F.map(v=>-v)),...[0,1,2].map(i=>eye[i]+F[i]*.8+R[i]*(side*tg*asp*.8+.02)-U[i]*(tg*.62)),1];handItem={parts:MODELS[bow?'bow':hoe?'hoe':scy?'scythe':rodOn?'rod':KIND[hk]],m:mul(B,(bow?spin([0,0,0],-.15,.55,-.12-s*.15):spin([0,0,0],rodOn?-.7:-.35-s*1.15,rodOn?.2:hk===3||scy?-1.2:-1.25,rodOn?-.15:0)).map((v,i)=>i<12?v*(bow?.3:rodOn?.42:.5):v)),o:{tint:rodOn||scy||bow?[1,1,1]:TIERS[tl-1]},x:P.x,y:P.y,z:P.z,d:0};}
     else if(have(HOT[sel])&&canPlace(HOT[sel])&&!ITEMS[HOT[sel]])box(hand,p[0],p[1],p[2],.16,.16,.16,P.yaw+.75+s,dropLayer(HOT[sel]),skyAt(Math.floor(P.x),Math.floor(eyeY()),Math.floor(P.z)),0,0,1,P.pitch*.9-s);
     else if(isFood(HOT[sel])&&have(HOT[sel])||HOT[sel]===WHEATI&&have(WHEATI)){const e=eating?Math.min(1,eating.t*5):0,j=eating?Math.sin(t*26)*.02:0,c=v=>[...v,0],B=[...c(R),...c(U),...c(F.map(v=>-v)),...[0,1,2].map(i=>eye[i]+F[i]*.8+R[i]*(side*tg*asp*.8+.02)*(1-e*.85)-U[i]*(tg*.5-e*.13+j)),1];handItem={parts:MODELS['food'+HOT[sel]],m:mul(B,spin([0,0,0],.5-s*.8,-.6,-.3).map((v,i)=>i<12?v*.44:v)),o:{},x:P.x,y:P.y,z:P.z,d:0};}
-    upload(dynT,hand,gl.STREAM_DRAW);gl.enable(gl.CULL_FACE);gl.bindVertexArray(dynT.vao);gl.uniform1i(u.uNL,0);gl.uniformMatrix4fv(u.uSM,false,new Float32Array(16));gl.drawArrays(gl.TRIANGLES,0,dynT.n);
+    upload(dynT,hand);gl.enable(gl.CULL_FACE);gl.bindVertexArray(dynT.vao);gl.uniform1i(u.uNL,0);gl.uniformMatrix4fv(u.uSM,false,new Float32Array(16));drawLoose(dynT);
     if(handItem){gl.disable(gl.CULL_FACE);gl.useProgram(model_p.p);drawPeople(model_p,()=>{const l=near[0];if(!l||l[3]<0)return[0,0,0];const a=Math.max(0,1-Math.sqrt(l[4])/l[3])**2*(1-daylight*.68);return[2*a,1.1*a,.42*a];},[handItem]);}}
   if(!floatOK)return;
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
