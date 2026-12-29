@@ -3,6 +3,10 @@
 Small 3D games that run in a web browser on a phone, tablet or computer. Nothing to install, no accounts, no ads.
 Progress is saved only in the browser on the device being used.
 
+**Play:** https://abuali129.github.io/games/
+
+**Copy, change or reuse them:** [how to, in English](COPY.md) | [الشرح بالعربية](COPY.ar.md)
+
 - **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses, five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil) and a large survival island with hunger, farming and a dragon.
 - **Secret of the Lost Temple** (Arabic): a temple adventure with sword fights, two bosses and forces of nature that open the way, for about ages 8 to 10 (Grade 5 weathering, erosion and soil).
 - **City Without a Sky** (Arabic): an action adventure with a chemical glove, two bosses and a giant periodic table to walk on, for about ages 11 to 13 (Grade 6 science).
@@ -18,6 +22,10 @@ Progress is saved only in the browser on the device being used.
 - **Scrapline** (English): a wave shooter with guns, for older players.
 
 How the four Jump games are made, and how to make another: [`jump-kit/HANDOVER.md`](jump-kit/HANDOVER.md).
+
+## Licence
+
+The work made for this repository is under the [MIT licence](LICENSE). Parts made by others keep their own licences, and the soldier in Scrapline is not covered by ours: see [what you may do](COPY.md#what-you-may-do).
 
 ## Credits
 Written with Claude (Anthropic). 
