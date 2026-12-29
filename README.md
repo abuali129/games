@@ -3,10 +3,11 @@
 Small 3D games that run in a web browser on a phone, tablet or computer. Nothing to install, no accounts, no ads.
 Progress is saved only in the browser on the device being used.
 
-- **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses and five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil).
+- **Shardfall Isle** (Arabic and English): block building, crafting, enemies, bosses, five science islands (life cycles, reproduction, the layers of the Earth, volcanoes and earthquakes, weathering and soil) and a large survival island with hunger, farming and a dragon.
 - **Secret of the Lost Temple** (Arabic): a temple adventure with sword fights, two bosses and forces of nature that open the way, for about ages 8 to 10 (Grade 5 weathering, erosion and soil).
 - **City Without a Sky** (Arabic): an action adventure with a chemical glove, two bosses and a giant periodic table to walk on, for about ages 11 to 13 (Grade 6 science).
 - **The Rolling Lab** (Arabic): a driving adventure where you are a laboratory on wheels, with four chases and two bosses, for about ages 11 to 13 (Grade 6 science).
+- **Salsal and the Paper Army** (Arabic): an adventure with a clay hero whose shape gives the powers, five bosses, for about ages 7 to 8 (geometric shapes).
 - **Shapes Jump** (Arabic): a jumping course that teaches geometric shapes, for about ages 7 to 8.
 - **Science Jump** (Arabic): a jumping course that reviews Grade 6 science.
 - **Earth Jump** (Arabic): a jumping course that reviews Grade 5 science.
