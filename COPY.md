@@ -76,6 +76,7 @@ Some parts were made by others and **keep their own rules**:
 |---|---|
 | Mountain King | By Prasenjit (StarKnightt), MIT. Keep `mountain-king/LICENSE.txt` and the author's name. |
 | three.js | MIT. Keep the `three-LICENSE.txt` files and `THREE-LICENSE.txt`. |
+| Sand, ice and dust effects in `lost-temple/js/vfx.js` | MIT. Keep the notice at the top of the file. |
 | Baloo Bhaijaan 2 font | SIL Open Font License. Keep `OFL.txt`; the font may not be sold by itself. |
 | The soldier in Scrapline | An Adobe Mixamo character, **not** covered by our licence. Do not take it out and share it as a file. Before publishing your own Scrapline, read Adobe's Mixamo terms, or replace the soldier or leave the game out. |
 | Music | AI-generated with ACE Music. Keep that credit, and do not use the tracks to train other AI models. |
